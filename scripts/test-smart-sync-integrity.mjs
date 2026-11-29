@@ -6,6 +6,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const syncLib = read("src/lib/teacherpro-sync.ts");
 const syncHook = read("src/hooks/use-teacherpro-sync.ts");
 const layout = read("src/components/teacher-pro/layout.tsx");
+const presence = read("src/lib/user-presence.ts");
 const store = read("src/lib/teacher-store.ts");
 const calls = read("src/components/teacher-pro/follow-up.tsx");
 const versionRoute = read("src/app/api/sync/version/route.ts");
@@ -46,9 +47,10 @@ const checks = [
       layout.includes("externalScopes"),
   ],
   [
-    "فحص نسخة بيانات النظام دوري ويتوقف عند إخفاء التبويب",
+    "فحص نسخة بيانات النظام دوري ويتوقف عند إخفاء التبويب أو ترك الصفحة بلا استخدام",
     layout.includes("12_000") &&
-      layout.includes("document.hidden"),
+      layout.includes("if (!options.force && isUserAway()) return;") &&
+      presence.includes("document.hidden ||"),
   ],
   [
     "حدث server-version لا يعاد بثه لكل التبويبات لمنع حلقة مزامنة جديدة",
