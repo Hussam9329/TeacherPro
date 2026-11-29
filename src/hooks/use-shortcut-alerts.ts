@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTeacherProSyncKey } from "@/hooks/use-teacherpro-sync";
+import { isUserAway, onUserReturn } from "@/lib/user-presence";
 
 /** Mirrors GET /api/stats/alerts. null = this account cannot open that window. */
 export type ShortcutAlerts = {
@@ -85,6 +86,8 @@ export function useShortcutAlerts(enabled = true): ShortcutAlerts | null {
     void refreshShortcutAlerts();
   }, [enabled, syncKey]);
 
+  // The timer waits while nobody is using the page (hidden, or idle); coming
+  // back reloads the numbers once if they are stale.
   useEffect(() => {
     if (!enabled) return;
     const refreshIfStale = () => {
@@ -93,11 +96,13 @@ export function useShortcutAlerts(enabled = true): ShortcutAlerts | null {
       }
     };
     const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") void refreshShortcutAlerts();
+      if (!isUserAway()) void refreshShortcutAlerts();
     }, REFRESH_EVERY_MS);
+    const stopOnReturn = onUserReturn(refreshIfStale);
     window.addEventListener("focus", refreshIfStale);
     document.addEventListener("visibilitychange", refreshIfStale);
     return () => {
+      stopOnReturn();
       window.clearInterval(timer);
       window.removeEventListener("focus", refreshIfStale);
       document.removeEventListener("visibilitychange", refreshIfStale);

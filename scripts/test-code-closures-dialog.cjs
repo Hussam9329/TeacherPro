@@ -3,6 +3,7 @@ const vm = require('node:vm');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const ts = require('typescript');
+const { fakePage } = require('./fake-page-presence.cjs');
 
 const root = path.resolve(__dirname, '..');
 const source = fs.readFileSync(
@@ -65,7 +66,6 @@ function harness() {
   let dirty = true;
   let effects = [];
   let tree;
-  let timer = 0;
   let mounted = true;
   const slots = [];
   const reads = [];
@@ -78,9 +78,7 @@ function harness() {
   const opened = [];
   const successes = [];
   const errors = [];
-  const intervals = new Map();
-  const windowListeners = new Map();
-  const documentListeners = new Map();
+  const page = fakePage({ open(...args) { opened.push(args); return null; } });
   let props = {
     open: true,
     onOpenChange() {},
@@ -189,6 +187,7 @@ function harness() {
     './code-closures-bulk-bar': named(['CodeClosuresBulkBar']),
     './ui-kit': named(['EmptyState', 'LoadingState']),
     '@/hooks/use-shortcut-alerts': { useShortcutAlertsSnapshot: () => null },
+    '@/lib/user-presence': page.presence,
     './student-code-buttons': named(['StudentCodeButtons']),
     '@/lib/baghdad-time': loadHelper('@/lib/baghdad-time'),
     '@/lib/format': loadHelper('@/lib/format'),
@@ -213,18 +212,8 @@ function harness() {
     Error,
     Set,
     Map,
-    window: {
-      open(...args) { opened.push(args); return null; },
-      setInterval(callback) { intervals.set(++timer, callback); return timer; },
-      clearInterval(id) { intervals.delete(id); },
-      addEventListener(name, callback) { windowListeners.set(name, callback); },
-      removeEventListener(name) { windowListeners.delete(name); },
-    },
-    document: {
-      visibilityState: 'visible',
-      addEventListener(name, callback) { documentListeners.set(name, callback); },
-      removeEventListener(name) { documentListeners.delete(name); },
-    },
+    window: page.window,
+    document: page.document,
   };
   vm.runInNewContext(compiled, context);
 
@@ -261,13 +250,13 @@ function harness() {
       await new Promise((resolve) => setImmediate(resolve));
       if (mounted) render();
     },
-    tick() { [...intervals.values()].forEach((callback) => callback()); render(); },
-    focus() { windowListeners.get('focus')?.(); render(); },
-    setVisibility(value) {
-      context.document.visibilityState = value;
-      documentListeners.get('visibilitychange')?.();
-      render();
-    },
+    page,
+    tick() { page.tick(); render(); },
+    focus() { page.focus(); render(); },
+    setVisibility(value) { page.setHidden(value === 'hidden'); render(); },
+    // Nobody touches the page for `ms`, then the mouse moves.
+    idle(ms) { page.advance(ms); render(); },
+    input() { page.input(); render(); },
     unmount() { mounted = false; slots.forEach((slot) => slot?.cleanup?.()); },
     setProps(next) { props = { ...props, ...next }; render(); },
     nodes(type) { return walk(tree).filter((node) => node.type === type); },
@@ -566,6 +555,43 @@ function selectCourse(view, value) {
   await view.flush();
   assert.equal(view.reads.length, 3, 'Settling a write after unmount must not start a new read');
   console.log('PASS: hidden windows pause polling, focus restores freshness, and unmount prevents follow-up requests.');
+
+  // A screen left open with nobody at it: the five-second poll stops after 15
+  // minutes without input, the first input reloads once, then polling resumes.
+  view = harness();
+  view.render();
+  view.reads[0].resolve(response([first]));
+  await view.flush();
+  view.idle(view.page.IDLE_MS - 1000);
+  view.tick();
+  assert.equal(view.reads.length, 2, 'still polling before the idle pause');
+  view.reads[1].resolve(response([first]));
+  await view.flush();
+  view.idle(2000);
+  view.tick();
+  view.tick();
+  assert.equal(view.reads.length, 2, 'an idle page sends no polling request');
+  view.input();
+  assert.equal(view.reads.length, 3, 'the first input after the pause reloads once');
+  view.reads[2].resolve(response([first]));
+  await view.flush();
+  view.input();
+  assert.equal(view.reads.length, 3, 'more input is not another reload');
+  view.tick();
+  assert.equal(view.reads.length, 4, 'polling resumes');
+  view.reads[3].resolve(response([first]));
+  await view.flush();
+  // Hidden for longer than the pause: showing the tab reloads once, not twice.
+  view.setVisibility('hidden');
+  view.idle(view.page.IDLE_MS + 1000);
+  view.tick();
+  assert.equal(view.reads.length, 4, 'a hidden page sends nothing');
+  view.setVisibility('visible');
+  assert.equal(view.reads.length, 5, 'showing the tab again reloads once');
+  view.unmount();
+  assert.equal(view.page.intervalCount(), 0, 'closing stops the poll');
+  assert.equal(view.page.listenerCount('window', 'pointermove'), 0, 'and stops watching input');
+  console.log('PASS: an idle or hidden page stops the five-second poll; coming back reloads once and polling resumes.');
 
   // Contact steps: the platform button copies the phone and opens the platform;
   // the Telegram link carries the notice; both stay highlighted once done.

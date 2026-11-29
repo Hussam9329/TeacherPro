@@ -1,6 +1,7 @@
 "use client";
 import { telegramLink, whatsappLink, whatsappPhone } from "@/lib/contact-links";
 import { useTeacherProSyncKey } from "@/hooks/use-teacherpro-sync";
+import { useLiveCallWindows } from "@/hooks/use-live-call-windows";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -19,7 +20,6 @@ import {
   studentCallApi,
   type CallBatchInfo,
   type CallStatsResponse,
-  type LiveCallWindowRow,
 } from "@/lib/api";
 import {
   AlertCircle,
@@ -406,7 +406,6 @@ export function CallsWorkspace({ variant = "page" }: { variant?: "page" | "windo
   const callBatchFiltersRef = useRef<string | null>(null);
   const [callBatchInfo, setCallBatchInfo] = useState<CallBatchInfo | null>(null);
   const [liveWindowsOpen, setLiveWindowsOpen] = useState(false);
-  const [liveWindows, setLiveWindows] = useState<LiveCallWindowRow[] | null>(null);
   const [callGradePage, setCallGradePage] = useState(1);
   const [callLoading, setCallLoading] = useState(false);
   const [callCourseExamsLoading, setCallCourseExamsLoading] = useState(false);
@@ -745,18 +744,7 @@ export function CallsWorkspace({ variant = "page" }: { variant?: "page" | "windo
   }, [callWindowId]);
 
   // The admin's «منو شغال هسه»: refreshed every few seconds while open.
-  useEffect(() => {
-    if (!liveWindowsOpen) return;
-    let cancelled = false;
-    const load = () => {
-      void callWindowApi.live({ quietAbort: true }).then((result) => {
-        if (!cancelled) setLiveWindows(result?.windows || []);
-      }).catch(() => { if (!cancelled) setLiveWindows([]); });
-    };
-    load();
-    const timer = window.setInterval(load, 10_000);
-    return () => { cancelled = true; window.clearInterval(timer); };
-  }, [liveWindowsOpen]);
+  const liveWindows = useLiveCallWindows(liveWindowsOpen);
 
   const takeCallBatch = () => {
     callClaimRequestedRef.current = true;
@@ -2242,7 +2230,7 @@ export function CallsWorkspace({ variant = "page" }: { variant?: "page" | "windo
       {renderDetailsWindow()}
 
       {callActorIsAdmin && (
-        <Dialog open={liveWindowsOpen} onOpenChange={(open) => { setLiveWindowsOpen(open); if (!open) setLiveWindows(null); }}>
+        <Dialog open={liveWindowsOpen} onOpenChange={setLiveWindowsOpen}>
           <DialogContent className="tp-modal" dir="rtl">
             <div className="tp-modal__hero">
               <span className="tp-modal__hero-icon" aria-hidden="true"><Users /></span>

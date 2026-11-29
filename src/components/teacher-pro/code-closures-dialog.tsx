@@ -17,6 +17,7 @@ import {
 import { openMzCodePage } from "@/lib/code-closure-open";
 import { saveDismissedCheck } from "@/lib/dismissed-check-api";
 import { emitTeacherProDataChanged } from "@/lib/teacherpro-sync";
+import { isUserAway, onUserReturn } from "@/lib/user-presence";
 import { toast } from "@/lib/user-toast";
 import { normalizeForSearch } from "@/lib/validation";
 import { describeTelegramHandle } from "./student-registry-helpers";
@@ -135,13 +136,16 @@ export function CodeClosuresDialog({ open, onOpenChange, canManage, canEditConta
     if (!open) return;
     void refresh();
     // Global background refresh pauses while dialogs are open, so this small
-    // complete list reads directly while the operator is working in it.
+    // complete list reads directly while the operator is working in it, and
+    // waits while nobody is using the page (hidden, or idle); coming back
+    // reloads it.
     const interval = window.setInterval(() => {
-      if (document.visibilityState === "visible") void refresh();
+      if (!isUserAway()) void refresh();
     }, 5000);
     const onVisible = () => {
       if (document.visibilityState === "visible") void refresh();
     };
+    const stopOnReturn = onUserReturn(onVisible);
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", onVisible);
     return () => {
@@ -151,6 +155,7 @@ export function CodeClosuresDialog({ open, onOpenChange, canManage, canEditConta
       activeRequestRef.current?.abort();
       activeRequestRef.current = null;
       window.clearInterval(interval);
+      stopOnReturn();
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", onVisible);
     };

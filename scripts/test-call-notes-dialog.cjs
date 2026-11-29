@@ -14,6 +14,7 @@ const GUARDIAN_MESSAGE = [
   'دزها بأسرع وقت حتى نكمّل إجراءات فتح الكود وما نتأخر عليك 🙏',
 ].join('\n');
 const ts = require('typescript');
+const { fakePage } = require('./fake-page-presence.cjs');
 
 const root = path.resolve(__dirname, '..');
 const source = fs.readFileSync(
@@ -78,7 +79,6 @@ function harness() {
   let dirty = true;
   let effects = [];
   let tree;
-  let timer = 0;
   const slots = [];
   const reads = [];
   const writes = [];
@@ -87,7 +87,7 @@ function harness() {
   const toasts = [];
   const copies = [];
   const opened = [];
-  const intervals = new Map();
+  const page = fakePage({ open(url, target, features) { opened.push({ url, target, features }); } });
   let props = {
     open: true,
     onOpenChange() {},
@@ -168,6 +168,7 @@ function harness() {
     '@/components/ui/input': named(['Input']),
     '@/lib/call-notes-management-client': { callNotesManagementApi: api },
     '@/lib/teacherpro-sync': { emitTeacherProDataChanged() {} },
+    '@/lib/user-presence': page.presence,
     '@/lib/user-toast': { toast: { error: (error) => errors.push(error), success: (message, options) => toasts.push({ message, options }) } },
     '@/lib/validation': validationContext.exports,
     '@/lib/call-contact-status': loadHelper('src/lib/call-contact-status.ts'),
@@ -193,18 +194,8 @@ function harness() {
     AbortController,
     Set,
     Map,
-    window: {
-      setInterval(callback) { intervals.set(++timer, callback); return timer; },
-      open(url, target, features) { opened.push({ url, target, features }); },
-      clearInterval(id) { intervals.delete(id); },
-      addEventListener() {},
-      removeEventListener() {},
-    },
-    document: {
-      visibilityState: 'visible',
-      addEventListener() {},
-      removeEventListener() {},
-    },
+    window: page.window,
+    document: page.document,
   };
   vm.runInNewContext(compiled, context);
 
@@ -240,7 +231,13 @@ function harness() {
       await new Promise((resolve) => setImmediate(resolve));
       render();
     },
-    tick() { [...intervals.values()].forEach((callback) => callback()); render(); },
+    page,
+    tick() { page.tick(); render(); },
+    setVisibility(value) { page.setHidden(value === 'hidden'); render(); },
+    // Nobody touches the page for `ms`; then the mouse moves.
+    idle(ms) { page.advance(ms); render(); },
+    input() { page.input(); render(); },
+    unmount() { slots.forEach((slot) => slot?.cleanup?.()); },
     setProps(next) { props = { ...props, ...next }; render(); },
     nodes(type) { return walk(tree).filter((node) => node.type === type); },
     // «إنجاز» buttons: one per visible note (only for people allowed to manage).
@@ -294,6 +291,45 @@ const note = (id = 'n1') => ({
   assert.equal(view.nodes('time')[1].props.dateTime, '2026-09-18T22:30:00.000Z');
   assert.equal(view.nodes('time')[1].props.children, '1:30 ص');
   console.log('PASS: slow reads survive multiple five-second polling ticks.');
+
+  {
+    // Nobody at the screen: the poll stops after 15 minutes without input or
+    // while the tab is hidden; coming back reloads once, then polling resumes.
+    const idleView = harness();
+    idleView.render();
+    idleView.reads[0].resolve({ notes: [note()] });
+    await idleView.flush();
+    idleView.idle(idleView.page.IDLE_MS - 1000);
+    idleView.tick();
+    assert.equal(idleView.reads.length, 2, 'still polling before the idle pause');
+    idleView.reads[1].resolve({ notes: [note()] });
+    await idleView.flush();
+    idleView.idle(2000);
+    idleView.tick();
+    idleView.tick();
+    assert.equal(idleView.reads.length, 2, 'an idle page sends no polling request');
+    idleView.input();
+    assert.equal(idleView.reads.length, 3, 'the first input after the pause reloads once');
+    idleView.reads[2].resolve({ notes: [note()] });
+    await idleView.flush();
+    idleView.input();
+    assert.equal(idleView.reads.length, 3, 'more input is not another reload');
+    idleView.tick();
+    assert.equal(idleView.reads.length, 4, 'polling resumes');
+    idleView.reads[3].resolve({ notes: [note()] });
+    await idleView.flush();
+    idleView.setVisibility('hidden');
+    idleView.tick();
+    idleView.idle(idleView.page.IDLE_MS + 1000);
+    idleView.tick();
+    assert.equal(idleView.reads.length, 4, 'a hidden page sends nothing');
+    idleView.setVisibility('visible');
+    assert.equal(idleView.reads.length, 5, 'showing the tab again reloads once');
+    idleView.unmount();
+    assert.equal(idleView.page.intervalCount(), 0, 'closing stops the poll');
+    assert.equal(idleView.page.listenerCount('window', 'pointermove'), 0, 'and stops watching input');
+    console.log('PASS: an idle or hidden page stops the five-second poll; coming back reloads once and polling resumes.');
+  }
   console.log('PASS: original note creation date and time use Baghdad, including next-day rollover.');
 
   for (const [createdAt, expectedDate, expectedTime] of [

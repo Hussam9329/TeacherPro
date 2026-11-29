@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { callNotesManagementApi, type CallNotesView, type ManagedCallNote } from "@/lib/call-notes-management-client";
 import { emitTeacherProDataChanged } from "@/lib/teacherpro-sync";
+import { isUserAway, onUserReturn } from "@/lib/user-presence";
 import { toast } from "@/lib/user-toast";
 import { normalizeForSearch } from "@/lib/validation";
 import { contactStatusMatchesFilter, normalizeContactStatusFilter, type ContactStatusFilter } from "@/lib/call-contact-status";
@@ -144,14 +145,16 @@ export function CallNotesManagementDialog({ open, onOpenChange, canManage, canWi
     if (!open) return;
     void refresh();
     // The ordinary background sync intentionally waits while dialogs are open.
-    // Poll this small, read-only list directly so other users' checks reach it;
-    // the archive reloads when it is opened, on focus and with «تحديث».
+    // Poll this small, read-only list directly so other users' checks reach it,
+    // except while nobody is using the page (hidden, or idle); coming back
+    // reloads it. The archive reloads when it is opened, on focus and with «تحديث».
     const interval = window.setInterval(() => {
-      if (document.visibilityState === "visible" && viewRef.current === "pending") void refresh();
+      if (!isUserAway() && viewRef.current === "pending") void refresh();
     }, 5000);
     const onVisible = () => {
       if (document.visibilityState === "visible") void refresh();
     };
+    const stopOnReturn = onUserReturn(onVisible);
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", onVisible);
     return () => {
@@ -159,6 +162,7 @@ export function CallNotesManagementDialog({ open, onOpenChange, canManage, canWi
       requestSequenceRef.current += 1;
       activeRequestRef.current?.abort();
       window.clearInterval(interval);
+      stopOnReturn();
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", onVisible);
     };
