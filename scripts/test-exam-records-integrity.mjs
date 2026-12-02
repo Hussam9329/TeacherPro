@@ -150,6 +150,46 @@ must(
   "يجب إدخال سجل الامتحانات داخل test:side-effects."
 );
 
+// «النجاح» and «المعدل» on the exam card: the real helper, run on known numbers.
+{
+  const { createRequire } = await import("node:module");
+  const ts = createRequire(import.meta.url)("typescript");
+  const source = read("src/lib/exam-result-summary.ts");
+  const compiled = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const summary = {};
+  new Function("exports", compiled)(summary);
+
+  must(
+    summary.examPassRate({ passCount: 17, notPassedCount: 8 }) === 68 &&
+      summary.examPassRate({ passCount: 0, notPassedCount: 0 }) === null,
+    "نسبة النجاح = الناجحين من المحاسبين، وبدون محاسبين تبقى فارغة",
+  );
+  must(
+    summary.gradeCountsInAverage({ status: "درجة", score: 40 }) &&
+      !summary.gradeCountsInAverage({ status: "غائب", score: 0 }) &&
+      !summary.gradeCountsInAverage({ status: "غش", score: null }) &&
+      !summary.gradeCountsInAverage({ status: "مجاز", score: null }) &&
+      summary.averageScore(69, 2) === 34.5 &&
+      summary.averageScore(0, 0) === null &&
+      summary.formatExamAverage(34.5, 50) === "34.5 من 50" &&
+      summary.formatExamAverage(null, 50) === "—",
+    "المعدل يحسب الدرجات المكتوبة فقط، ويطلع «34.5 من 50» أو «—»",
+  );
+
+  const statsRoute = read("src/app/api/exams/stats/route.ts");
+  must(
+    statsRoute.includes("gradeCountsInAverage(grade)") &&
+      statsRoute.includes("averageScore(sum, count)") &&
+      page.includes("passRateText={examPassRateText(exam.id)}") &&
+      page.includes("averageText={examAverageText(exam)}") &&
+      page.includes('النجاح: <bdi dir="ltr">{passRateText}</bdi>') &&
+      page.includes("المعدل: {averageText}"),
+    "بطاقة الامتحان والجدول يعرضون النجاح والمعدل من نفس إحصائيات الخادم",
+  );
+}
+
 if (failed) {
   console.error("\nفشل اختبار سلامة سجل الامتحانات.");
   process.exit(1);
