@@ -586,6 +586,9 @@ export interface StudentListQuery {
   opportunityCount?: string;
   opportunityMode?: boolean;
   registryIssue?: string;
+  /** Baghdad days «YYYY-MM-DD», both included, on the registration date. */
+  registeredFrom?: string;
+  registeredTo?: string;
   /** Registry-only opt-in: an empty status includes archived students too. */
   includeArchived?: boolean;
   page?: number;
@@ -650,6 +653,8 @@ export interface StudentStatsQuery {
   studyType?: string;
   location?: string;
   registryIssue?: string;
+  registeredFrom?: string;
+  registeredTo?: string;
 }
 
 export interface StudentDeleteImpactResponse {
@@ -1480,6 +1485,8 @@ export const studentStatsApi = {
       studyType: query.studyType,
       location: query.location,
       registryIssue: query.registryIssue,
+      registeredFrom: query.registeredFrom,
+      registeredTo: query.registeredTo,
     });
     return apiGet<StudentStatsResponse>(
       `students/stats${queryString ? `?${queryString}` : ""}`,
@@ -1559,6 +1566,8 @@ export const studentApi = {
       opportunityCount: query.opportunityCount,
       opportunityMode: query.opportunityMode ? "1" : undefined,
       registryIssue: query.registryIssue,
+      registeredFrom: query.registeredFrom,
+      registeredTo: query.registeredTo,
       includeArchived: query.includeArchived ? "1" : undefined,
       page: query.page ?? 1,
       pageSize: query.pageSize ?? DEFAULT_STUDENT_PAGE_SIZE,

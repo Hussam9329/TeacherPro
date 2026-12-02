@@ -20,6 +20,7 @@ import {
   buildStudentRegistryIssueWhere,
   studentRegistryNoActiveChapterWhere,
 } from "@/lib/student-registry-issue-server";
+import { registrationCreatedAtWhere } from "@/lib/student-registration-filter";
 
 function combineStudentWhere(
   ...parts: Array<Prisma.StudentWhereInput | null | undefined>
@@ -84,6 +85,11 @@ export async function GET(req: NextRequest) {
     if (studyType) filters.push({ studyType });
     const selectedLocationWhere = buildStudentRegistryLocationWhere(location);
     if (selectedLocationWhere) filters.push(selectedLocationWhere);
+    const createdAt = registrationCreatedAtWhere(
+      searchParams.get("registeredFrom"),
+      searchParams.get("registeredTo"),
+    );
+    if (createdAt) filters.push({ createdAt });
     const selectedSearchWhere = buildStudentRegistrySearchWhere(query);
     if (selectedSearchWhere) filters.push(selectedSearchWhere);
     const selectedIssueWhere = await buildStudentRegistryIssueWhere(searchParams);

@@ -6,6 +6,7 @@ import { normalizeListFilter } from "@/lib/all-filter";
 import { STUDENT_STATUS_ARCHIVED } from "@/lib/student-scope";
 import { buildStudentRegistryIssueWhere } from "@/lib/student-registry-issue-server";
 import { BONUS_EARNED_WHERE, BONUS_ON_THE_WAY_WHERE } from "@/lib/opportunity-filters-server";
+import { registrationCreatedAtWhere } from "@/lib/student-registration-filter";
 
 const BAGHDAD_SITES = ["المنصور", "البنوك", "زيونة"] as const;
 
@@ -125,6 +126,12 @@ export async function buildStudentRegistryWhere(
 
   const locationWhere = buildStudentRegistryLocationWhere(location);
   if (locationWhere) and.push(locationWhere);
+
+  const createdAt = registrationCreatedAtWhere(
+    searchParams.get("registeredFrom"),
+    searchParams.get("registeredTo"),
+  );
+  if (createdAt) and.push({ createdAt });
 
   if (opportunityStatus === "active") and.push({ status: "نشط" });
   else if (opportunityStatus === "dismissed") and.push({ status: "مفصول" });

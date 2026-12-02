@@ -820,3 +820,77 @@ test("registry shows grace only while today is inside a managed period", () => {
     "",
   );
 });
+
+const registration = loadTypeScriptModule("src/lib/student-registration-filter.ts");
+
+test("registration date filter counts Baghdad days on createdAt, both ends included", async () => {
+  // Baghdad is UTC+3: 2026-12-02 runs from 2026-12-01T21:00Z to 2026-12-02T21:00Z.
+  const rows = [
+    { id: "before", status: "نشط", createdAt: new Date("2026-12-01T20:59:59Z") },
+    { id: "start", status: "نشط", createdAt: new Date("2026-12-01T21:00:00Z") },
+    { id: "late", status: "نشط", createdAt: new Date("2026-12-02T20:59:59Z") },
+    { id: "next", status: "نشط", createdAt: new Date("2026-12-02T21:00:00Z") },
+  ];
+  // The evaluator above reads an object value as a relation, so the server
+  // predicate is checked against the instants as numbers.
+  const instants = rows.map((row) => ({ ...row, createdAt: row.createdAt.getTime() }));
+  const oneDay = await registryFilters.buildStudentRegistryWhere(
+    new URLSearchParams({ registeredFrom: "2026-12-02", registeredTo: "2026-12-02" }),
+  );
+  assert.deepEqual(matchingIds(instants, oneDay), ["start", "late"]);
+
+  const fromOnly = await registryFilters.buildStudentRegistryWhere(
+    new URLSearchParams({ registeredFrom: "2026-12-03" }),
+  );
+  assert.deepEqual(matchingIds(instants, fromOnly), ["next"]);
+
+  // Reversed dates are read in order; invalid ones are ignored.
+  assert.deepEqual(
+    registration.registrationCreatedAtWhere("2026-12-03", "2026-12-02"),
+    registration.registrationCreatedAtWhere("2026-12-02", "2026-12-03"),
+  );
+  assert.equal(registration.registrationCreatedAtWhere("2026-02-31", "x"), null);
+
+  for (const row of rows) {
+    const day = { from: "2026-12-02", to: "2026-12-02" };
+    assert.equal(
+      registration.studentRegisteredInRange(row.createdAt, day),
+      ["start", "late"].includes(row.id),
+      `offline copy agrees with the server for ${row.id}`,
+    );
+  }
+});
+
+test("registration presets turn into day ranges from Baghdad today", () => {
+  const range = (preset, from = "", to = "") =>
+    registration.registrationRange({ preset, from, to }, "2026-03-01");
+  assert.deepEqual(range("today"), { from: "2026-03-01", to: "2026-03-01" });
+  assert.deepEqual(range("yesterday"), { from: "2026-02-28", to: "2026-02-28" });
+  assert.deepEqual(range("7d"), { from: "2026-02-23", to: "2026-03-01" });
+  assert.deepEqual(range("30d"), { from: "2026-01-31", to: "2026-03-01" });
+  assert.equal(range(""), null);
+  assert.equal(range("custom"), null, "custom with no dates is no filter");
+  assert.deepEqual(range("custom", "2026-02-10", "2026-02-01"), { from: "2026-02-01", to: "2026-02-10" });
+  assert.deepEqual(range("custom", "2026-02-10"), { from: "2026-02-10", to: "" });
+
+  assert.deepEqual(registration.readRegistrationFilter({ preset: "bogus" }), registration.EMPTY_REGISTRATION_FILTER);
+  assert.deepEqual(
+    registration.readRegistrationFilter({ preset: "today", from: "2026-01-01" }),
+    { preset: "today", from: "", to: "" },
+  );
+  assert.equal(
+    registration.registrationFilterLabel({ preset: "today", from: "", to: "" }, "2026-03-01"),
+    "التسجيل: اليوم",
+  );
+});
+
+test("registry list, counts and export all send the registration dates", () => {
+  const page = fs.readFileSync(path.join(root, "src/components/teacher-pro/student-registry.tsx"), "utf8");
+  const stats = fs.readFileSync(path.join(root, "src/app/api/students/stats/route.ts"), "utf8");
+  const api = fs.readFileSync(path.join(root, "src/lib/api.ts"), "utf8");
+  assert.equal((page.match(/registrationQuery\(\{ from: registeredFrom, to: registeredTo \}\)/g) || []).length, 2);
+  assert.match(page, /params\.set\("registeredFrom", registeredFrom\)/);
+  assert.match(page, /params\.set\("registeredTo", registeredTo\)/);
+  assert.match(stats, /registrationCreatedAtWhere\(/);
+  assert.equal((api.match(/registeredFrom: query\.registeredFrom/g) || []).length, 2);
+});
