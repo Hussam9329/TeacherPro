@@ -18,7 +18,16 @@ import {
   type StudentAcademicUpdateImpactResponse,
   type StudentDeleteImpactResponse,
 } from "@/lib/api";
-import { baghdadDateKey } from "@/lib/baghdad-time";
+import { baghdadDateKey, baghdadTodayKey } from "@/lib/baghdad-time";
+import {
+  EMPTY_REGISTRATION_FILTER,
+  readRegistrationFilter,
+  registrationFilterLabel,
+  registrationQuery,
+  registrationRange,
+  studentRegisteredInRange,
+  type RegistrationFilter,
+} from "@/lib/student-registration-filter";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -135,6 +144,13 @@ export function StudentRegistryView() {
   const [filterLocation, setFilterLocation] = useState("");
   const [filterRegistryIssue, setFilterRegistryIssue] =
     useState<RegistryIssueFilter>("");
+  const [filterRegistration, setFilterRegistration] =
+    useState<RegistrationFilter>(EMPTY_REGISTRATION_FILTER);
+  // «اليوم» is worked out on each render, so a page left open stays on today.
+  const registrationTodayKey = baghdadTodayKey();
+  const registrationDays = registrationRange(filterRegistration, registrationTodayKey);
+  const registeredFrom = registrationDays?.from || "";
+  const registeredTo = registrationDays?.to || "";
   const [viewMode, setViewMode] = useState<RegistryViewMode>("cards");
   const [pageSize, setPageSize] = useState(10);
   const [page, setPage] = useState(1);
@@ -215,6 +231,7 @@ export function StudentRegistryView() {
     setFilterStudyType("");
     setFilterLocation("");
     setFilterRegistryIssue("");
+    setFilterRegistration(EMPTY_REGISTRATION_FILTER);
     setViewMode("cards");
     setPageSize(10);
     setPage(1);
@@ -245,6 +262,7 @@ export function StudentRegistryView() {
           ? (savedIssue as RegistryIssueFilter)
           : "",
       );
+      setFilterRegistration(readRegistrationFilter(saved.registration));
       setViewMode(saved.viewMode === "table" ? "table" : "cards");
       setPageSize([10, 50, 100].includes(savedPageSize) ? savedPageSize : 10);
       setPage(Number.isInteger(savedPage) && savedPage > 0 ? savedPage : 1);
@@ -290,6 +308,7 @@ export function StudentRegistryView() {
           studyType: filterStudyType,
           location: filterLocation,
           registryIssue: filterRegistryIssue,
+          registration: filterRegistration,
           viewMode,
           pageSize,
           page,
@@ -310,6 +329,7 @@ export function StudentRegistryView() {
     filterStudyType,
     filterLocation,
     filterRegistryIssue,
+    filterRegistration,
     viewMode,
     pageSize,
     page,
@@ -596,6 +616,7 @@ export function StudentRegistryView() {
           studyType: filterStudyType,
           location: filterLocation,
           registryIssue: filterRegistryIssue,
+          ...registrationQuery({ from: registeredFrom, to: registeredTo }),
           opportunityMode: true,
           page,
           pageSize,
@@ -654,6 +675,8 @@ export function StudentRegistryView() {
     filterStudyType,
     filterLocation,
     filterRegistryIssue,
+    registeredFrom,
+    registeredTo,
     page,
     pageSize,
     serverRefreshKey,
@@ -691,6 +714,7 @@ export function StudentRegistryView() {
         studyType: filterStudyType,
         location: filterLocation,
         registryIssue: filterRegistryIssue,
+        ...registrationQuery({ from: registeredFrom, to: registeredTo }),
       })
       .then((result) => {
         if (requestIsStale()) return;
@@ -739,6 +763,8 @@ export function StudentRegistryView() {
     filterStudyType,
     filterLocation,
     filterRegistryIssue,
+    registeredFrom,
+    registeredTo,
     studentStatsRefreshKey,
     serverRefreshKey,
     syncKey,
@@ -756,6 +782,13 @@ export function StudentRegistryView() {
       if (filterStatus && student.status !== filterStatus) return false;
       if (filterGender && student.gender !== filterGender) return false;
       if (filterCourseId && student.courseId !== filterCourseId) return false;
+      if (
+        !studentRegisteredInRange(student.createdAt, {
+          from: registeredFrom,
+          to: registeredTo,
+        })
+      )
+        return false;
       if (!studentMatchesRegistryIssue(student, filterRegistryIssue))
         return false;
       return studentMatchesListFilters(student, {
@@ -775,6 +808,8 @@ export function StudentRegistryView() {
       filterStudyType,
       filterLocation,
       filterRegistryIssue,
+      registeredFrom,
+      registeredTo,
     ],
   );
 
@@ -1720,6 +1755,8 @@ export function StudentRegistryView() {
     if (filterStudyType) params.set("studyType", filterStudyType);
     if (filterLocation) params.set("location", filterLocation);
     if (filterRegistryIssue) params.set("registryIssue", filterRegistryIssue);
+    if (registeredFrom) params.set("registeredFrom", registeredFrom);
+    if (registeredTo) params.set("registeredTo", registeredTo);
     type ExportStudent = Student & {
       courseName?: string;
       course?: { name?: string } | null;
@@ -1789,6 +1826,7 @@ export function StudentRegistryView() {
     setFilterStudyType("");
     setFilterLocation("");
     setFilterRegistryIssue("");
+    setFilterRegistration(EMPTY_REGISTRATION_FILTER);
     setPage(1);
   };
   const hasActiveRegistryFilters = Boolean(
@@ -1800,7 +1838,8 @@ export function StudentRegistryView() {
       filterCourseTerm ||
       filterStudyType ||
       filterLocation ||
-      filterRegistryIssue,
+      filterRegistryIssue ||
+      registrationDays,
   );
   const registryStatsPending =
     !registryStateHydrated || registrySearchPending || studentStatsLoading;
@@ -1891,7 +1930,8 @@ export function StudentRegistryView() {
         activeFilterCount={
           Number(Boolean(filterCourseId)) + Number(Boolean(filterCourseProgram)) +
           Number(Boolean(filterStudyType)) + Number(Boolean(filterLocation)) +
-          Number(Boolean(filterGender)) + Number(Boolean(filterRegistryIssue))
+          Number(Boolean(filterGender)) + Number(Boolean(filterRegistryIssue)) +
+          Number(Boolean(registrationDays))
         }
         activeFilters={[
           ...(filterCourseId
@@ -1914,6 +1954,9 @@ export function StudentRegistryView() {
             : []),
           ...(filterRegistryIssue
             ? [{ key: "issue", label: registryIssueFilterLabels[filterRegistryIssue], onClear: () => { setFilterRegistryIssue(""); setPage(1); } }]
+            : []),
+          ...(registrationDays
+            ? [{ key: "registration", label: registrationFilterLabel(filterRegistration, registrationTodayKey), onClear: () => { setFilterRegistration(EMPTY_REGISTRATION_FILTER); setPage(1); } }]
             : []),
         ]}
         onClearFilters={resetFilters}
@@ -1938,6 +1981,9 @@ export function StudentRegistryView() {
             setFilterGender={setFilterGender}
             filterRegistryIssue={filterRegistryIssue}
             setFilterRegistryIssue={setFilterRegistryIssue}
+            filterRegistration={filterRegistration}
+            setFilterRegistration={setFilterRegistration}
+            registrationTodayKey={registrationTodayKey}
             viewMode={viewMode}
             setViewMode={setViewMode}
             pageSize={pageSize}

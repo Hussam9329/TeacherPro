@@ -3,6 +3,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import { type Course } from "@/lib/teacher-store";
 import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectTrigger,
@@ -13,6 +14,12 @@ import {
 import { type RegistryIssueFilter, registryIssueFilterLabels } from "./student-registry-results";
 import { STUDENT_FILTER_COURSE_TERMS } from "@/lib/student-list-filters";
 import { type RegistryViewMode } from "./student-registry-helpers";
+import {
+  EMPTY_REGISTRATION_FILTER,
+  REGISTRATION_PRESET_LABELS,
+  type RegistrationFilter,
+  type RegistrationPreset,
+} from "@/lib/student-registration-filter";
 
 export type StudentRegistryFiltersProps = {
   filterCourseId: string;
@@ -34,6 +41,10 @@ export type StudentRegistryFiltersProps = {
   setFilterGender: Dispatch<SetStateAction<string>>;
   filterRegistryIssue: RegistryIssueFilter;
   setFilterRegistryIssue: Dispatch<SetStateAction<RegistryIssueFilter>>;
+  filterRegistration: RegistrationFilter;
+  setFilterRegistration: Dispatch<SetStateAction<RegistrationFilter>>;
+  /** Baghdad today «YYYY-MM-DD»: the latest day the date boxes offer. */
+  registrationTodayKey: string;
   viewMode: RegistryViewMode;
   setViewMode: Dispatch<SetStateAction<RegistryViewMode>>;
   pageSize: number;
@@ -60,6 +71,9 @@ export function StudentRegistryFilters({
   setFilterGender,
   filterRegistryIssue,
   setFilterRegistryIssue,
+  filterRegistration,
+  setFilterRegistration,
+  registrationTodayKey,
   viewMode,
   setViewMode,
   pageSize,
@@ -216,6 +230,75 @@ export function StudentRegistryFilters({
           </SelectContent>
         </Select>
       </div>
+      <div className="tp-filter-field tp-filter-primary">
+        <Label htmlFor="registry-registration" className="text-xs">
+          تاريخ التسجيل
+        </Label>
+        <Select
+          name="registration"
+          value={filterRegistration.preset || "all"}
+          onValueChange={(v) => {
+            setFilterRegistration(
+              v === "all"
+                ? EMPTY_REGISTRATION_FILTER
+                : { preset: v as RegistrationPreset, from: "", to: "" },
+            );
+            setPage(1);
+          }}
+        >
+          <SelectTrigger id="registry-registration">
+            <SelectValue placeholder="كل التواريخ" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">كل التواريخ</SelectItem>
+            {Object.entries(REGISTRATION_PRESET_LABELS).map(([value, label]) => (
+              <SelectItem key={value} value={value}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      {filterRegistration.preset === "custom" && (
+        <>
+          <div className="tp-filter-field tp-filter-primary">
+            <Label htmlFor="registry-registered-from" className="text-xs">
+              من تاريخ
+            </Label>
+            <Input
+              id="registry-registered-from"
+              name="registeredFrom"
+              type="date"
+              dir="ltr"
+              max={registrationTodayKey}
+              value={filterRegistration.from}
+              onChange={(e) => {
+                const from = e.target.value;
+                setFilterRegistration((current) => ({ ...current, from }));
+                setPage(1);
+              }}
+            />
+          </div>
+          <div className="tp-filter-field tp-filter-primary">
+            <Label htmlFor="registry-registered-to" className="text-xs">
+              إلى تاريخ
+            </Label>
+            <Input
+              id="registry-registered-to"
+              name="registeredTo"
+              type="date"
+              dir="ltr"
+              max={registrationTodayKey}
+              value={filterRegistration.to}
+              onChange={(e) => {
+                const to = e.target.value;
+                setFilterRegistration((current) => ({ ...current, to }));
+                setPage(1);
+              }}
+            />
+          </div>
+        </>
+      )}
       <div className="tp-filter-field tp-filter-secondary">
         <Label htmlFor="registry-issue" className="text-xs">
           مشاكل/صحة الطالب
