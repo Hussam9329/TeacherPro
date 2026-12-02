@@ -26,20 +26,41 @@ function niceAxis(max: number, steps = 4): number[] {
   return Array.from({ length: steps + 1 }, (_, index) => Math.round(index * step * 100) / 100);
 }
 
+/** Smooth line through the points without overshooting (monotone cubic). */
+function smoothPath(points: Array<[number, number]>): string {
+  if (points.length === 0) return "";
+  if (points.length === 1) return `M${points[0][0]},${points[0][1]}`;
+  const slopes = points.slice(0, -1).map(([x, y], index) => (points[index + 1][1] - y) / (points[index + 1][0] - x || 1));
+  const tangents = points.map((_, index) => {
+    if (index === 0) return slopes[0];
+    if (index === points.length - 1) return slopes[slopes.length - 1];
+    const [before, after] = [slopes[index - 1], slopes[index]];
+    return before * after <= 0 ? 0 : (before + after) / 2;
+  });
+  let path = `M${points[0][0]},${points[0][1]}`;
+  for (let index = 0; index < points.length - 1; index += 1) {
+    const [x0, y0] = points[index];
+    const [x1, y1] = points[index + 1];
+    const third = (x1 - x0) / 3;
+    path += ` C${x0 + third},${y0 + tangents[index] * third} ${x1 - third},${y1 - tangents[index + 1] * third} ${x1},${y1}`;
+  }
+  return path;
+}
+
 /**
- * What happened each day, as bars on one axis: the events are counted the
- * same way, so their heights compare. The running active count is not drawn
- * here (it sits thousands above the daily events and needed a second axis);
- * the dashboard shows its change on the active card.
+ * The day's events on one axis: they are counted the same way, so their
+ * heights compare. The running active count is not drawn here (it sits
+ * thousands above the daily events and needed a second axis); the dashboard
+ * shows its change on the active card.
  */
 const SERIES = [
-  { key: "registrations", label: "تسجيل جديد", color: "var(--chart-1)" },
   { key: "dismissals", label: "مفصولون", color: "var(--chart-4)" },
   { key: "archivals", label: "مؤرشفون", color: "var(--chart-archived)" },
+  { key: "registrations", label: "تسجيل جديد", color: "var(--chart-1)" },
 ] as const;
 
 const HEIGHT = 280;
-const PAD = { top: 16, right: 12, bottom: 34, left: 40 };
+const PAD = { top: 16, right: 16, bottom: 34, left: 40 };
 
 export function StudentTrendChart({
   syncKey,
@@ -57,7 +78,7 @@ export function StudentTrendChart({
   const [hover, setHover] = useState<number | null>(null);
   const boxRef = useRef<HTMLDivElement | null>(null);
   const beginRequest = useLatestRequest();
-  const titleId = useId().replace(/:/g, "");
+  const gradientId = useId().replace(/:/g, "");
 
   // Loading shows only before the first chart; after that a new one replaces
   // it in place, and a failed refresh keeps the chart that is there.
@@ -115,25 +136,16 @@ export function StudentTrendChart({
     if (!width || days.length === 0) return null;
     const innerWidth = Math.max(1, width - PAD.left - PAD.right);
     const innerHeight = HEIGHT - PAD.top - PAD.bottom;
-    const baseline = PAD.top + innerHeight;
-    const ticks = niceAxis(Math.max(...days.map((day) => Math.max(day.registrations, day.dismissals, day.archivals))));
-    const top = ticks[ticks.length - 1];
-    const y = (value: number) => baseline - (value / top) * innerHeight;
-    // One slot per day; its bars side by side in the middle 70% of it.
-    const slot = innerWidth / days.length;
-    const bar = Math.max(1.5, Math.min(12, (slot * 0.7) / SERIES.length));
-    const center = (index: number) => PAD.left + (index + 0.5) * slot;
-    const bars = days.flatMap((day, index) =>
-      SERIES.map((series, order) => ({
-        key: `${day.date}-${series.key}`,
-        series: series.key,
-        color: series.color,
-        x: center(index) - (bar * SERIES.length) / 2 + order * bar,
-        y: y(day[series.key]),
-        height: baseline - y(day[series.key]),
-        value: day[series.key],
-      })).filter((item) => item.value > 0),
-    );
+    const dailyTicks = niceAxis(Math.max(...days.map((day) => Math.max(day.registrations, day.dismissals, day.archivals))));
+    const x = (index: number) => PAD.left + (days.length === 1 ? innerWidth / 2 : (index / (days.length - 1)) * innerWidth);
+    const yDaily = (value: number) => PAD.top + innerHeight - (value / dailyTicks[dailyTicks.length - 1]) * innerHeight;
+    const lines = SERIES.map((series) => {
+      const points = days.map((day, index) => [x(index), yDaily(day[series.key])] as [number, number]);
+      const line = smoothPath(points);
+      const baseline = PAD.top + innerHeight;
+      const area = `${line} L${points[points.length - 1][0]},${baseline} L${points[0][0]},${baseline} Z`;
+      return { ...series, points, line, area };
+    });
     // As many date labels as fit (about 70px each, at most six), always the
     // first and the last day.
     const fitting = Math.max(2, Math.min(6, Math.floor(innerWidth / 70)));
@@ -142,13 +154,14 @@ export function StudentTrendChart({
     if (labelIndexes.length > 1 && labelIndexes[labelIndexes.length - 1] - labelIndexes[labelIndexes.length - 2] < every / 2) {
       labelIndexes.splice(labelIndexes.length - 2, 1);
     }
-    return { innerWidth, innerHeight, ticks, y, slot, bar, center, bars, labelIndexes };
+    return { innerWidth, innerHeight, dailyTicks, x, yDaily, lines, labelIndexes };
   }, [days, width]);
 
   const onPointerMove = (event: PointerEvent<SVGSVGElement>) => {
     if (!chart || days.length === 0) return;
     const rect = event.currentTarget.getBoundingClientRect();
-    const index = Math.floor((event.clientX - rect.left - PAD.left) / chart.slot);
+    const position = event.clientX - rect.left - PAD.left;
+    const index = days.length === 1 ? 0 : Math.round((position / chart.innerWidth) * (days.length - 1));
     setHover(Math.min(days.length - 1, Math.max(0, index)));
   };
 
@@ -168,9 +181,9 @@ export function StudentTrendChart({
     : "";
 
   return (
-    <section className="tp-dashboard__panel tp-trend" aria-labelledby={`${titleId}-title`}>
+    <section className="tp-dashboard__panel tp-trend" aria-labelledby={`${gradientId}-title`}>
       <header className="tp-dashboard__panel-head">
-        <h3 id={`${titleId}-title`} className="tp-dashboard__panel-title">إحصائيات الطلبة</h3>
+        <h3 id={`${gradientId}-title`} className="tp-dashboard__panel-title">إحصائيات الطلبة</h3>
         <Select value={range} onValueChange={(value) => setRange(value as StudentTrendRange)}>
           <SelectTrigger className="tp-trend__range" aria-label="فترة الإحصائيات">
             <CalendarDays className="size-4 shrink-0 opacity-70" aria-hidden="true" />
@@ -203,41 +216,45 @@ export function StudentTrendChart({
               className="tp-trend__svg"
               data-loading={loading || undefined}
             >
-              {chart.ticks.map((tick) => (
-                <g key={`t-${tick}`}>
-                  <line className="tp-trend__grid" x1={PAD.left} x2={PAD.left + chart.innerWidth} y1={chart.y(tick)} y2={chart.y(tick)} />
-                  <text className="tp-trend__tick" x={PAD.left - 8} y={chart.y(tick)} textAnchor="end" dominantBaseline="middle">{tick}</text>
+              <defs>
+                {SERIES.map((series) => (
+                  <linearGradient key={series.key} id={`${gradientId}-${series.key}`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={series.color} stopOpacity={series.key === "dismissals" || series.key === "archivals" ? 0.14 : 0.22} />
+                    <stop offset="100%" stopColor={series.color} stopOpacity="0" />
+                  </linearGradient>
+                ))}
+              </defs>
+
+              {chart.dailyTicks.map((tick) => (
+                <g key={`d-${tick}`}>
+                  <line className="tp-trend__grid" x1={PAD.left} x2={PAD.left + chart.innerWidth} y1={chart.yDaily(tick)} y2={chart.yDaily(tick)} />
+                  <text className="tp-trend__tick" x={PAD.left - 8} y={chart.yDaily(tick)} textAnchor="end" dominantBaseline="middle">{tick}</text>
                 </g>
               ))}
+              {days.map((_, index) => (
+                <line key={`v-${index}`} className="tp-trend__grid tp-trend__grid--v" x1={chart.x(index)} x2={chart.x(index)} y1={PAD.top} y2={PAD.top + chart.innerHeight} data-labelled={chart.labelIndexes.includes(index) || undefined} />
+              ))}
               {chart.labelIndexes.map((index) => (
-                <text key={`x-${index}`} className="tp-trend__tick tp-trend__tick--x" x={chart.center(index)} y={HEIGHT - 10} textAnchor="middle" direction="rtl">
+                <text key={`x-${index}`} className="tp-trend__tick tp-trend__tick--x" x={chart.x(index)} y={HEIGHT - 10} textAnchor="middle" direction="rtl">
                   {dayLabel(days[index].date)}
                 </text>
               ))}
 
-              {hover !== null && hovered ? (
-                <rect
-                  className="tp-trend__hover"
-                  x={chart.center(hover) - chart.slot / 2}
-                  y={PAD.top}
-                  width={chart.slot}
-                  height={chart.innerHeight}
-                  rx={Math.min(8, chart.slot / 4)}
-                />
-              ) : null}
-
-              {chart.bars.map((item) => (
-                <rect
-                  key={item.key}
-                  data-series={item.series}
-                  x={item.x}
-                  y={item.y}
-                  width={chart.bar}
-                  height={item.height}
-                  rx={Math.min(3, chart.bar / 2)}
-                  fill={item.color}
-                />
+              {chart.lines.map((series) => (
+                <g key={series.key} data-series={series.key}>
+                  <path d={series.area} fill={`url(#${gradientId}-${series.key})`} />
+                  <path d={series.line} fill="none" stroke={series.color} strokeWidth={series.key === "dismissals" || series.key === "archivals" ? 2.25 : 2.75} strokeLinecap="round" strokeLinejoin="round" />
+                </g>
               ))}
+
+              {hover !== null && hovered ? (
+                <g className="tp-trend__cursor">
+                  <line x1={chart.x(hover)} x2={chart.x(hover)} y1={PAD.top} y2={PAD.top + chart.innerHeight} />
+                  {chart.lines.map((series) => (
+                    <circle key={series.key} cx={series.points[hover][0]} cy={series.points[hover][1]} r={5} fill={series.color} />
+                  ))}
+                </g>
+              ) : null}
             </svg>
 
             {hover !== null && hovered ? (
@@ -245,13 +262,13 @@ export function StudentTrendChart({
                 className="tp-trend__tooltip"
                 dir="rtl"
                 style={{
-                  left: Math.min(Math.max(chart.center(hover), 90), width - 90),
-                  top: 4,
+                  left: Math.min(Math.max(chart.x(hover), 90), width - 90),
+                  top: Math.max(4, Math.min(...chart.lines.map((series) => series.points[hover][1])) - 104),
                 }}
                 aria-hidden="true"
               >
                 <p className="tp-trend__tooltip-date">{dayLabel(hovered.date, true)}</p>
-                {SERIES.map((series) => (
+                {SERIES.slice().reverse().map((series) => (
                   <p key={series.key} className="tp-trend__tooltip-row">
                     <span className="tp-trend__dot" style={{ background: series.color }} />
                     <span className="tp-trend__tooltip-value">{hovered[series.key].toLocaleString("en-US")}</span>
