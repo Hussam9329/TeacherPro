@@ -87,7 +87,9 @@ function cleanLines(lines: string[], templateLines: Set<string>): string[] {
   return kept;
 }
 
-const fieldText = (line: string) => norm(line).replace(/^[ \-–ـ•*]+/, "");
+// What may come before a field's label: bullets, a numbering such as «1️⃣», «1-» or «1)», and an emoji.
+const LEAD_MARKS = /^(?:[\s\-–ـ•*]|[0-9#*]️?⃣|[0-9٠-٩]{1,2}[).\-–]|\p{Extended_Pictographic}️?)+/u;
+const fieldText = (line: string) => norm(line).replace(LEAD_MARKS, "");
 // A field left empty («المدرسة:») says nothing, so it is template text, not the student's answer.
 const hasValue = (line: string) => {
   const text = fieldText(line);

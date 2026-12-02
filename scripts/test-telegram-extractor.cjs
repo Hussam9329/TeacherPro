@@ -216,6 +216,26 @@ assert.deepEqual(extractor.extractStudents(template, withLinks()).rows.map((row)
   "بغداد", "", "نشط", "0", "0 يوم", "7700000011", "7800000022", "test_user7",
 ]]);
 
+// The newer template writes the school inside it, on a numbered line («1️⃣ اسم المدرسة: …»).
+const numberedTemplate = [
+  "السلام عليكم ، إدارة الأستاذ حسن فلاح", "",
+  "📘 دورتك: الاحياء - دفعة 2027 - منهج كامل - امتحان الكتروني",
+  "إذا مو هاي دورتك، بلّغنا هنا قبل أي خطوة.", "",
+  "1️⃣ اسم المدرسة: إعدادية النموذج للبنات", "",
+  "2️⃣ تأكد من معلوماتك المسجلة عدنا:", "الاسم الرباعي: زينب كريم جواد سالم",
+  "رقم الطالب: 07700000033", "رقم ولي الأمر: 07800000044", "المحافظة: بغداد", "معرف التليكرام: @test_user8",
+  "إذا أكو شي غلط، نبّهنا.", "",
+  "3️⃣ بعد ما ترسل اسم مدرستك، أرسل طلب انضمام لكروب التبليغات والامتحانات:", "https://t.me/+WinterLink1",
+].join("\n");
+assert.deepEqual(extractor.extractStudents(numberedTemplate, withLinks()).rows.map((row) => row.cells), [[
+  "زينب كريم جواد سالم", "النموذج للبنات", "أنثى", "الدورة الشتوية الثالثة", "منهج كامل", "", "مدمج",
+  "بغداد", "", "نشط", "0", "0 يوم", "7700000033", "7800000044", "test_user8",
+]], "a numbered «1️⃣ اسم المدرسة:» line is the student's school, not template text");
+// Left empty, the numbered line is still template text: the school is not taken from another line.
+const emptySchool = numberedTemplate.replace("1️⃣ اسم المدرسة: إعدادية النموذج للبنات", "1️⃣ اسم المدرسة:");
+assert.equal(extractor.extractStudents(emptySchool, withLinks()).rows[0].cells[1], "خارجي",
+  "an empty numbered school line gives no school");
+
 // Wiring into «إضافة طلاب جماعية».
 const bulk = fs.readFileSync(path.join(root, "src/components/teacher-pro/student-bulk-text-import.tsx"), "utf8");
 assert(bulk.includes("useTelegramExtractor(") && bulk.includes("{telegram.dialog}"), "the bulk add page runs the extractor");
