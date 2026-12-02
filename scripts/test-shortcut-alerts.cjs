@@ -88,17 +88,36 @@ const call = async () => {
   assert.equal(callQuery.where.noteResolved, false, "only notes not marked done");
   assert.deepEqual(queries.find(([name]) => name === "gradeSmartNote")[1], { where: { status: "PENDING" } });
   assert.equal(queries.find(([name]) => name === "gracePeriod")[1].where.cancelledAt, null, "cancelled grace never counts");
+  // The dashboard's grace numbers: ending today or tomorrow, and starting today.
+  assert.equal(all.graceEndingSoon, 1);
+  assert.equal(all.graceStartingToday, 1);
+  const graceQueries = queries.filter(([name]) => name === "gracePeriod").map(([, args]) => args.where);
+  assert(graceQueries.every((where) => where.cancelledAt === null), "cancelled grace never counts, in any grace number");
+  const ending = graceQueries.find((where) => where.endDate?.lte);
+  assert(ending, "grace ending soon has an upper day");
+  assert.equal(
+    Math.round((ending.endDate.lte.getTime() - ending.endDate.gte.getTime()) / 86400000),
+    1,
+    "«تنتهي قريباً» is today and tomorrow",
+  );
+  assert(graceQueries.some((where) => where.startDate instanceof Date), "grace starting today is one day");
 
   principal = { isAdmin: false, permissions: ["follow-up.calls.view"] };
   const calls = (await call()).body;
   assert.equal(calls.callNotesPending, 2);
-  for (const key of ["gradeReviewsPending", "dismissedStudents", "codeClosuresPending", "currentLeaves", "currentGracePeriods", "mirmazHoldsPending"]) {
+  for (const key of ["gradeReviewsPending", "dismissedStudents", "codeClosuresPending", "currentLeaves", "currentGracePeriods", "mirmazHoldsPending", "graceEndingSoon", "graceStartingToday"]) {
     assert.equal(calls[key], null, `${key} stays hidden without permission`);
   }
 
+  // «موظف فترات السماح» sees the grace numbers of its own window.
+  principal = { isAdmin: false, permissions: ["grace-periods.view"] };
+  const grace = (await call()).body;
+  assert.equal(grace.graceEndingSoon, 1);
+  assert.equal(grace.graceStartingToday, 1);
+
   principal = { isAdmin: false, permissions: [] };
   const none = (await call()).body;
-  for (const key of ["callNotesPending", "gradeReviewsPending", "dismissedStudents", "codeClosuresPending", "currentLeaves", "currentGracePeriods", "mirmazHoldsPending"]) {
+  for (const key of ["callNotesPending", "gradeReviewsPending", "dismissedStudents", "codeClosuresPending", "currentLeaves", "currentGracePeriods", "mirmazHoldsPending", "graceEndingSoon", "graceStartingToday"]) {
     assert.equal(none[key], null);
   }
   console.log("PASS: shortcut numbers follow each window's rule and the viewer's permissions");

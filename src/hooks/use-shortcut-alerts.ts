@@ -16,6 +16,10 @@ export type ShortcutAlerts = {
   mirmazHoldsPending?: number | null;
   /** «رجعوا وكودهم مغلق»; older servers do not send it. */
   codeReopens?: Array<{ id: string; name: string; code: string; phone: string | null; courseName: string; dismissedCheckEpoch: number }> | null;
+  /** Grace periods ending today or tomorrow; older servers do not send it. */
+  graceEndingSoon?: number | null;
+  /** Grace periods starting today; older servers do not send it. */
+  graceStartingToday?: number | null;
   generatedAt: string;
 };
 

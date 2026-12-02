@@ -18,24 +18,12 @@ function dayLabel(date: string, withYear = false) {
   return `${day} ${MONTHS[month - 1]}${withYear ? ` ${year}` : ""}`;
 }
 
-/** Round an axis maximum up to 1, 2, 2.5 or 5 × 10ⁿ, with four steps. */
+/** Round an axis maximum up to 1, 2, 2.5 or 5 × 10ⁿ, with four steps of whole students. */
 function niceAxis(max: number, steps = 4): number[] {
-  const raw = Math.max(1, max) / steps;
+  const raw = Math.max(1, max / steps);
   const power = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 2.5, 5, 10].map((factor) => factor * power).find((value) => value >= raw) || raw;
+  const step = [1, 2, 5, 10].map((factor) => factor * power).find((value) => value >= raw) || raw;
   return Array.from({ length: steps + 1 }, (_, index) => Math.round(index * step * 100) / 100);
-}
-
-/** An axis around values that sit far from zero (the running active count). */
-function bandAxis(min: number, max: number, steps = 4): number[] {
-  const span = Math.max(steps, max - min);
-  const raw = span / steps;
-  const power = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 2.5, 5, 10].map((factor) => factor * power).find((value) => value >= raw) || raw;
-  const start = Math.floor(min / step) * step;
-  const ticks = Array.from({ length: steps + 1 }, (_, index) => start + index * step);
-  while (ticks[ticks.length - 1] < max) ticks.push(ticks[ticks.length - 1] + step);
-  return ticks;
 }
 
 /** Smooth line through the points without overshooting (monotone cubic). */
@@ -59,20 +47,30 @@ function smoothPath(points: Array<[number, number]>): string {
   return path;
 }
 
+/**
+ * The day's events on one axis: they are counted the same way, so their
+ * heights compare. The running active count is not drawn here (it sits
+ * thousands above the daily events and needed a second axis); the dashboard
+ * shows its change on the active card.
+ */
 const SERIES = [
-  { key: "active", label: "نشطون", color: "var(--chart-2)", axis: "band" },
-  { key: "dismissals", label: "مفصولون", color: "var(--chart-4)", axis: "daily" },
-  { key: "archivals", label: "مؤرشفون", color: "var(--chart-archived)", axis: "daily" },
-  { key: "registrations", label: "تسجيل جديد", color: "var(--chart-1)", axis: "daily" },
+  { key: "dismissals", label: "مفصولون", color: "var(--chart-4)" },
+  { key: "archivals", label: "مؤرشفون", color: "var(--chart-archived)" },
+  { key: "registrations", label: "تسجيل جديد", color: "var(--chart-1)" },
 ] as const;
 
-type SeriesKey = (typeof SERIES)[number]["key"];
-
 const HEIGHT = 280;
-const PAD = { top: 16, right: 46, bottom: 34, left: 40 };
+const PAD = { top: 16, right: 16, bottom: 34, left: 40 };
 
-export function StudentTrendChart({ syncKey }: { syncKey?: string | number }) {
-  const [range, setRange] = useState<StudentTrendRange>("month");
+export function StudentTrendChart({
+  syncKey,
+  onDays,
+}: {
+  syncKey?: string | number;
+  /** The loaded days, oldest first and ending today, for the numbers outside the chart. */
+  onDays?: (days: StudentTrendDay[]) => void;
+}) {
+  const [range, setRange] = useState<StudentTrendRange>("30d");
   const [trend, setTrend] = useState<StudentTrend | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -124,27 +122,25 @@ export function StudentTrendChart({ syncKey }: { syncKey?: string | number }) {
     return () => observer.disconnect();
   }, []);
 
-  // Older responses had no archivals: read them as none.
+  // Older responses had no archivals or reactivations: read them as none.
   const days = useMemo<StudentTrendDay[]>(
-    () => (trend?.days || []).map((day) => ({ ...day, archivals: day.archivals ?? 0 })),
+    () => (trend?.days || []).map((day) => ({ ...day, archivals: day.archivals ?? 0, reactivations: day.reactivations ?? 0 })),
     [trend],
   );
+
+  useEffect(() => {
+    if (days.length) onDays?.(days);
+  }, [days, onDays]);
 
   const chart = useMemo(() => {
     if (!width || days.length === 0) return null;
     const innerWidth = Math.max(1, width - PAD.left - PAD.right);
     const innerHeight = HEIGHT - PAD.top - PAD.bottom;
     const dailyTicks = niceAxis(Math.max(...days.map((day) => Math.max(day.registrations, day.dismissals, day.archivals))));
-    const activeValues = days.map((day) => day.active);
-    const bandTicks = bandAxis(Math.min(...activeValues), Math.max(...activeValues));
     const x = (index: number) => PAD.left + (days.length === 1 ? innerWidth / 2 : (index / (days.length - 1)) * innerWidth);
     const yDaily = (value: number) => PAD.top + innerHeight - (value / dailyTicks[dailyTicks.length - 1]) * innerHeight;
-    const bandMin = bandTicks[0];
-    const bandSpan = bandTicks[bandTicks.length - 1] - bandMin || 1;
-    const yBand = (value: number) => PAD.top + innerHeight - ((value - bandMin) / bandSpan) * innerHeight;
-    const y = (key: SeriesKey, value: number) => (key === "active" ? yBand(value) : yDaily(value));
     const lines = SERIES.map((series) => {
-      const points = days.map((day, index) => [x(index), y(series.key, day[series.key])] as [number, number]);
+      const points = days.map((day, index) => [x(index), yDaily(day[series.key])] as [number, number]);
       const line = smoothPath(points);
       const baseline = PAD.top + innerHeight;
       const area = `${line} L${points[points.length - 1][0]},${baseline} L${points[0][0]},${baseline} Z`;
@@ -158,7 +154,7 @@ export function StudentTrendChart({ syncKey }: { syncKey?: string | number }) {
     if (labelIndexes.length > 1 && labelIndexes[labelIndexes.length - 1] - labelIndexes[labelIndexes.length - 2] < every / 2) {
       labelIndexes.splice(labelIndexes.length - 2, 1);
     }
-    return { innerWidth, innerHeight, dailyTicks, bandTicks, x, yDaily, yBand, lines, labelIndexes };
+    return { innerWidth, innerHeight, dailyTicks, x, yDaily, lines, labelIndexes };
   }, [days, width]);
 
   const onPointerMove = (event: PointerEvent<SVGSVGElement>) => {
@@ -235,11 +231,6 @@ export function StudentTrendChart({ syncKey }: { syncKey?: string | number }) {
                   <text className="tp-trend__tick" x={PAD.left - 8} y={chart.yDaily(tick)} textAnchor="end" dominantBaseline="middle">{tick}</text>
                 </g>
               ))}
-              {chart.bandTicks.map((tick) => (
-                <text key={`b-${tick}`} className="tp-trend__tick tp-trend__tick--band" x={PAD.left + chart.innerWidth + 8} y={chart.yBand(tick)} textAnchor="start" dominantBaseline="middle">
-                  {tick.toLocaleString("en-US")}
-                </text>
-              ))}
               {days.map((_, index) => (
                 <line key={`v-${index}`} className="tp-trend__grid tp-trend__grid--v" x1={chart.x(index)} x2={chart.x(index)} y1={PAD.top} y2={PAD.top + chart.innerHeight} data-labelled={chart.labelIndexes.includes(index) || undefined} />
               ))}
@@ -297,7 +288,6 @@ export function StudentTrendChart({ syncKey }: { syncKey?: string | number }) {
           <li key={series.key}>
             <span className="tp-trend__dot" style={{ background: series.color }} aria-hidden="true" />
             {series.label}
-            {series.key === "active" ? <span className="tp-trend__legend-note">(المحور الأيمن)</span> : null}
           </li>
         ))}
       </ul>

@@ -31,6 +31,10 @@ export type ShortcutAlerts = {
   currentLeaves: number | null;
   /** Grace periods running now or later («إدارة فترة السماح»). */
   currentGracePeriods: number | null;
+  /** Grace periods that end today or tomorrow («يحتاج انتباهك»). */
+  graceEndingSoon: number | null;
+  /** Grace periods that start today (the dashboard's «اليوم»). */
+  graceStartingToday: number | null;
   /** Mirmaz Pro grades waiting to be placed («مرماز برو»). */
   mirmazHoldsPending: number | null;
   /** «رجعوا وكودهم مغلق»: active again, the platform code not marked open yet. */
@@ -57,7 +61,10 @@ export async function GET(req: NextRequest) {
 
   try {
     const today = baghdadTodayKey();
-    const [callNotesPending, gradeReviewsPending, dismissedStudents, codeClosuresPending, currentLeaves, currentGracePeriods, mirmazHoldsPending, codeReopens] =
+    const [year, month, day] = today.split("-").map(Number);
+    const tomorrow = new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+    const canSeeGrace = can(principal, ["students.view", "grace-periods.view"]);
+    const [callNotesPending, gradeReviewsPending, dismissedStudents, codeClosuresPending, currentLeaves, currentGracePeriods, mirmazHoldsPending, codeReopens, graceEndingSoon, graceStartingToday] =
       await Promise.all([
         can(principal, ["follow-up.calls.view", "follow-up.view"])
           ? db.studentCall.findMany({
@@ -119,6 +126,14 @@ export async function GET(req: NextRequest) {
               dismissedCheckEpoch: student.dismissedCheckEpoch,
             })))
           : null,
+        canSeeGrace
+          ? db.gracePeriod.count({
+              where: { cancelledAt: null, endDate: { gte: graceDateColumn(today), lte: graceDateColumn(tomorrow) } },
+            })
+          : null,
+        canSeeGrace
+          ? db.gracePeriod.count({ where: { cancelledAt: null, startDate: graceDateColumn(today) } })
+          : null,
       ]);
 
     const alerts: ShortcutAlerts = {
@@ -130,6 +145,8 @@ export async function GET(req: NextRequest) {
       currentGracePeriods,
       mirmazHoldsPending,
       codeReopens,
+      graceEndingSoon,
+      graceStartingToday,
       generatedAt: new Date().toISOString(),
     };
     return NextResponse.json(alerts, { headers: { "Cache-Control": "private, no-store, max-age=0" } });

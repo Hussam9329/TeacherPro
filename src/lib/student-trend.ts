@@ -3,6 +3,7 @@
  *  - registrations: students registered that day (archived later or not)
  *  - dismissals: students dismissed that day (one per student per day)
  *  - archivals: students archived that day (one per student per day)
+ *  - reactivations: dismissed students made active again that day
  *  - active: students active at the end of that day, walked back from today's
  *    count with the registrations, reactivations, restorations from the
  *    archive, dismissals and archivals of active students after it.
@@ -23,6 +24,7 @@ export type StudentTrendDay = {
   registrations: number;
   dismissals: number;
   archivals: number;
+  reactivations: number;
   active: number;
 };
 
@@ -104,6 +106,7 @@ export function buildStudentTrend({
     registrations: registered.get(date) || 0,
     dismissals: dismissed.get(date) || 0,
     archivals: archived.get(date) || 0,
+    reactivations: reactivated.get(date) || 0,
     active: 0,
   }));
   // Walk back from today: the day after d added its registrations,
