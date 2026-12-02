@@ -749,6 +749,8 @@ export interface ExamRecordStat {
   passCount: number;
   notPassedCount: number;
   protectedCount: number;
+  /** Mean of the written scores; missing from older responses. */
+  averageScore?: number | null;
 }
 
 export interface ExamStatsResponse {

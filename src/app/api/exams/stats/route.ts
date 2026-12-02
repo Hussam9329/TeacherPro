@@ -16,6 +16,7 @@ import {
 import { STUDENT_STATUS_ARCHIVED } from "@/lib/student-scope";
 import { assertDatabaseSchemaReady } from "@/lib/schema-readiness";
 import { parseCourseIds } from "@/lib/exam-course-links";
+import { averageScore, gradeCountsInAverage } from "@/lib/exam-result-summary";
 import {
   splitSelection,
   studentMatchesExamMainSites,
@@ -70,6 +71,8 @@ type ExamStat = {
   passCount: number;
   notPassedCount: number;
   protectedCount: number;
+  /** Mean of the written scores among these records, or null. */
+  averageScore: number | null;
 };
 
 function dayAfter(value: Date): Date {
@@ -129,7 +132,7 @@ export async function GET(req: NextRequest) {
     const emptyStats = Object.fromEntries(
       examIds.map((id) => [
         id,
-        { total: 0, passCount: 0, notPassedCount: 0, protectedCount: 0 } satisfies ExamStat,
+        { total: 0, passCount: 0, notPassedCount: 0, protectedCount: 0, averageScore: null } satisfies ExamStat,
       ]),
     );
     if (examIds.length === 0) {
@@ -217,6 +220,7 @@ export async function GET(req: NextRequest) {
     });
 
     const statsByExamId: Record<string, ExamStat> = { ...emptyStats };
+    const scoreTotals = new Map<string, { sum: number; count: number }>();
     grades.forEach((grade) => {
       const exam = examById.get(grade.examId);
       if (!exam) return;
@@ -227,7 +231,7 @@ export async function GET(req: NextRequest) {
           splitSelection(String(exam.mainSite || "")),
         )
       ) return;
-      const stat = statsByExamId[grade.examId] || { total: 0, passCount: 0, notPassedCount: 0, protectedCount: 0 };
+      const stat = statsByExamId[grade.examId] || { total: 0, passCount: 0, notPassedCount: 0, protectedCount: 0, averageScore: null };
       stat.total += 1;
       // الفلترة الصحيحة: إجازة تخص هذا الامتحان بالتحديد (إجازة امتحان بنفس
       // المعرف أو إجازة فترة تغطي تاريخ الامتحان). الشرط القديم
@@ -242,7 +246,16 @@ export async function GET(req: NextRequest) {
       if (kind === "pass") stat.passCount += 1;
       else if (kind === "protected") stat.protectedCount += 1;
       else stat.notPassedCount += 1;
+      if (gradeCountsInAverage(grade)) {
+        const totals = scoreTotals.get(grade.examId) || { sum: 0, count: 0 };
+        totals.sum += grade.score as number;
+        totals.count += 1;
+        scoreTotals.set(grade.examId, totals);
+      }
       statsByExamId[grade.examId] = stat;
+    });
+    scoreTotals.forEach(({ sum, count }, examId) => {
+      if (statsByExamId[examId]) statsByExamId[examId].averageScore = averageScore(sum, count);
     });
 
     return NextResponse.json({

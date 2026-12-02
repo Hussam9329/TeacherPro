@@ -45,6 +45,7 @@ import { searchAny } from "@/lib/validation";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { examApi, examStatsApi, type ApiResult, type ExamRecordStat } from "@/lib/api";
 import { chunkIds, ExamStatsCache } from "@/lib/exam-stats-cache";
+import { examPassRate, formatExamAverage } from "@/lib/exam-result-summary";
 import { emitTeacherProDataChanged } from "@/lib/teacherpro-sync";
 import { LEGACY_GRACE_PLACEHOLDER_STATUS } from "@/lib/academic-types";
 import { visibleGradeNote } from "@/lib/grade-note-banners";
@@ -111,6 +112,9 @@ function getEntryAvailability(exam: Exam) {
   };
 }
 
+const PASS_RATE_HINT = "الناجحين من المحاسبين (ناجح + محاسب/غائب)؛ ما تنحسب السماح والإجازات";
+const AVERAGE_HINT = "معدل الدرجات المكتوبة؛ ما ينحسب الغائب والغش والإجازة";
+
 type ExamRecordVisualProps = {
   exam: Exam;
   courseLabel: string;
@@ -122,6 +126,10 @@ type ExamRecordVisualProps = {
   passStat: React.ReactNode;
   notPassedStat: React.ReactNode;
   protectedStat: React.ReactNode;
+  /** «68%», «—» before anyone counted, «…» while loading. */
+  passRateText: string;
+  /** «34.5 من 50», «—» or «…». */
+  averageText: string;
   totalRowCount: number | null;
   detailsOpen: boolean;
   mutating: boolean;
@@ -342,6 +350,8 @@ const ExamRecordCard = React.memo(function ExamRecordCard(props: ExamRecordVisua
     passStat,
     notPassedStat,
     protectedStat,
+    passRateText,
+    averageText,
     totalRowCount,
     detailsOpen,
     mutating,
@@ -374,6 +384,8 @@ const ExamRecordCard = React.memo(function ExamRecordCard(props: ExamRecordVisua
           متاح للإدخال: {entryAnswer}
         </span>
         <span className="tp-rcard__pill">سجلات: {totalStat}</span>
+        <span className="tp-rcard__pill" title={PASS_RATE_HINT}>النجاح: <bdi dir="ltr">{passRateText}</bdi></span>
+        <span className="tp-rcard__pill" title={AVERAGE_HINT}>المعدل: {averageText}</span>
       </div>
       <div className="tp-rcard__foot">
         <button
@@ -421,6 +433,8 @@ const ExamRecordTableRow = React.memo(function ExamRecordTableRow(props: ExamRec
     passStat,
     notPassedStat,
     protectedStat,
+    passRateText,
+    averageText,
     totalRowCount,
     detailsOpen,
     mutating,
@@ -457,7 +471,12 @@ const ExamRecordTableRow = React.memo(function ExamRecordTableRow(props: ExamRec
           </div>
         </td>
         <td className="p-3 min-w-44">{courseLabel || "—"}</td>
-        <td className="p-3">{totalStat}</td>
+        <td className="p-3">
+          <div>{totalStat}</div>
+          <div className="text-xs text-muted-foreground" title={`${PASS_RATE_HINT}\n${AVERAGE_HINT}`}>
+            النجاح <bdi dir="ltr">{passRateText}</bdi> · المعدل {averageText}
+          </div>
+        </td>
         <td className="p-3">
           <Button
             type="button"
@@ -753,6 +772,25 @@ export function ExamRecordsView() {
       const stat = examStatsView.cache.value(examId);
       if (stat) return stat[key];
       return examStatsView.cache.state(examId) === "missing" ? "—" : "…";
+    },
+    [examStatsView],
+  );
+
+  const examPassRateText = useCallback(
+    (examId: string) => {
+      const stat = examStatsView.cache.value(examId);
+      if (!stat) return examStatsView.cache.state(examId) === "missing" ? "—" : "…";
+      const rate = examPassRate(stat);
+      return rate === null ? "—" : `${rate}%`;
+    },
+    [examStatsView],
+  );
+
+  const examAverageText = useCallback(
+    (exam: Exam) => {
+      const stat = examStatsView.cache.value(exam.id);
+      if (!stat) return examStatsView.cache.state(exam.id) === "missing" ? "—" : "…";
+      return formatExamAverage(stat.averageScore, exam.fullMark);
     },
     [examStatsView],
   );
@@ -1098,6 +1136,8 @@ export function ExamRecordsView() {
             passStat={examStatValue(exam.id, "passCount")}
             notPassedStat={examStatValue(exam.id, "notPassedCount")}
             protectedStat={examStatValue(exam.id, "protectedCount")}
+            passRateText={examPassRateText(exam.id)}
+            averageText={examAverageText(exam)}
             totalRowCount={examStatNumber(exam.id, "total")}
             detailsOpen={Boolean(expandedExamIds[exam.id])}
             mutating={isExamMutating(exam.id)}
@@ -1147,6 +1187,8 @@ export function ExamRecordsView() {
                 passStat={examStatValue(exam.id, "passCount")}
                 notPassedStat={examStatValue(exam.id, "notPassedCount")}
                 protectedStat={examStatValue(exam.id, "protectedCount")}
+                passRateText={examPassRateText(exam.id)}
+                averageText={examAverageText(exam)}
                 totalRowCount={examStatNumber(exam.id, "total")}
                 detailsOpen={Boolean(expandedExamIds[exam.id])}
                 mutating={isExamMutating(exam.id)}
