@@ -85,16 +85,20 @@ export function readRegistrationFilter(saved: unknown): RegistrationFilter {
   };
 }
 
-/** The text of the active-filter chip, e.g. «التسجيل: اليوم». */
-export function registrationFilterLabel(filter: RegistrationFilter, todayKey: string): string {
+/** The text of the active-filter chip, e.g. «التسجيل: اليوم» or «الفصل: أمس». */
+export function registrationFilterLabel(
+  filter: RegistrationFilter,
+  todayKey: string,
+  prefix = "التسجيل",
+): string {
   if (!filter.preset) return "";
-  if (filter.preset !== "custom") return `التسجيل: ${REGISTRATION_PRESET_LABELS[filter.preset]}`;
+  if (filter.preset !== "custom") return `${prefix}: ${REGISTRATION_PRESET_LABELS[filter.preset]}`;
   const range = registrationRange(filter, todayKey);
   if (!range) return "";
   if (range.from && range.to) {
-    return range.from === range.to ? `التسجيل: ${range.from}` : `التسجيل: ${range.from} ← ${range.to}`;
+    return range.from === range.to ? `${prefix}: ${range.from}` : `${prefix}: ${range.from} ← ${range.to}`;
   }
-  return range.from ? `التسجيل: من ${range.from}` : `التسجيل: حتى ${range.to}`;
+  return range.from ? `${prefix}: من ${range.from}` : `${prefix}: حتى ${range.to}`;
 }
 
 /** Query parameters for the list, its counts and the export. */
@@ -109,9 +113,9 @@ export function registrationQuery(
 }
 
 /**
- * The createdAt condition for Baghdad days «from» to «to», both included
- * (Baghdad is UTC+3 all year). Invalid dates are ignored, and null means
- * no condition.
+ * A date condition for Baghdad days «from» to «to», both included (Baghdad
+ * is UTC+3 all year). Invalid dates are ignored, and null means no
+ * condition. Used for the registration date and the dismissal date.
  */
 export function registrationCreatedAtWhere(
   rawFrom: string | null | undefined,
