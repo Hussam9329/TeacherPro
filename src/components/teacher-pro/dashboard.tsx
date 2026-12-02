@@ -1,6 +1,6 @@
 "use client";
 
-import { formatBaghdadDateTime } from "@/lib/baghdad-time";
+import { baghdadTodayKey, formatBaghdadDateTime } from "@/lib/baghdad-time";
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,6 +11,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   FilePlus2,
+  RotateCcw,
   Handshake,
   ListChecks,
   LockKeyhole,
@@ -22,6 +23,7 @@ import {
   Target,
   Trophy,
   UserCheck,
+  UserPlus,
   UserX,
   Users,
   UsersRound,
@@ -46,6 +48,9 @@ import { PledgeListDialog } from "./pledge-list-dialog";
 import { TextShortcutsDialog } from "./text-shortcuts-dialog";
 import { TopStudentsDialog } from "./top-students-dialog";
 import { StudentTrendChart } from "./student-trend-chart";
+import type { StudentTrendDay } from "@/lib/student-trend";
+import { callDailyStatsApi } from "@/lib/call-daily-stats-client";
+import { withChosenGroups, type CallDailyStats } from "@/lib/call-daily-stats";
 // One look for the management windows opened from here.
 
 type DashboardStats = {
@@ -102,10 +107,19 @@ function formatStatsTime(value?: string) {
 }
 
 /**
- * The student numbers: the total with its split by status, then each status
- * with its share of the total.
+ * The student numbers: the total, then each status with its share of the
+ * total; the active card also says how much it changed today.
  */
-function StudentKpis({ stats, loading }: { stats: DashboardStats | null; loading: boolean }) {
+function StudentKpis({
+  stats,
+  loading,
+  activeChange,
+}: {
+  stats: DashboardStats | null;
+  loading: boolean;
+  /** Active now minus active at the end of yesterday; null while not known. */
+  activeChange: number | null;
+}) {
   const total = stats?.totalStudents ?? 0;
   const archived = stats?.archivedStudents;
   const show = (value: number | undefined) => (loading ? "…" : value === undefined ? "—" : value.toLocaleString("en-US"));
@@ -115,11 +129,6 @@ function StudentKpis({ stats, loading }: { stats: DashboardStats | null; loading
     { key: "dismissed", label: "طلاب مفصولون", value: stats?.dismissedStudents, icon: UserX, tone: "danger" },
     { key: "archived", label: "طلاب مؤرشفون", value: archived, icon: Archive, tone: "archived" },
   ] as const;
-  const other = stats ? Math.max(0, total - stats.activeStudents - stats.dismissedStudents - (archived ?? 0)) : 0;
-  const split = [
-    ...statuses.map((status) => ({ key: status.key, value: status.value ?? 0 })),
-    { key: "other", value: other },
-  ].filter((part) => part.value > 0);
 
   return (
     <div className="tp-dashboard__kpis" role="group" aria-label="إحصائيات الطلاب">
@@ -131,13 +140,6 @@ function StudentKpis({ stats, loading }: { stats: DashboardStats | null; loading
           <p className="tp-dashboard__stat-label">إجمالي الطلاب</p>
           <p className="tp-dashboard__stat-value">{show(stats?.totalStudents)}</p>
         </div>
-        {!loading && total > 0 && (
-          <span className="tp-dashboard__split" aria-hidden="true">
-            {split.map((part) => (
-              <span key={part.key} data-part={part.key} style={{ flexGrow: part.value }} />
-            ))}
-          </span>
-        )}
       </div>
       {statuses.map(({ key, label, value, icon: Icon, tone }) => (
         <div key={key} className="tp-dashboard__stat" data-count-scope="system" data-tone={tone}>
@@ -150,10 +152,75 @@ function StudentKpis({ stats, loading }: { stats: DashboardStats | null; loading
               {show(value)}
               {!loading && share(value) && <span className="tp-dashboard__stat-share">{share(value)}</span>}
             </p>
+            {key === "active" && !loading && activeChange ? (
+              <p className="tp-dashboard__stat-change" data-direction={activeChange > 0 ? "up" : "down"}>
+                <bdi dir="ltr">{activeChange > 0 ? "+" : "−"}{Math.abs(activeChange).toLocaleString("en-US")}</bdi> اليوم
+              </p>
+            ) : null}
           </div>
         </div>
       ))}
     </div>
+  );
+}
+
+type CallTotals = CallDailyStats["totals"];
+
+type TodayItem = {
+  key: string;
+  label: string;
+  value: number | null;
+  icon: LucideIcon;
+  tone: "info" | "danger" | "success" | "warning";
+  onOpen?: () => void;
+};
+
+/**
+ * «اليوم»: what happened today, from the same days as «إحصائيات الطلبة»
+ * (the last one is always today), the grace periods that start today, and
+ * the day's calls for the admin and the supervisors.
+ */
+function TodayStrip({ items, calls, onOpenCalls }: { items: TodayItem[]; calls: CallTotals | null; onOpenCalls?: () => void }) {
+  const rate = calls?.rate === null || calls?.rate === undefined ? null : Math.min(1, Math.max(0, calls.rate));
+  const tile = (item: TodayItem) => {
+    const body = (
+      <>
+        <span className="tp-today__icon" aria-hidden="true"><item.icon /></span>
+        <span className="tp-today__value">{item.value === null ? "…" : item.value.toLocaleString("en-US")}</span>
+        <span className="tp-today__label">{item.label}</span>
+      </>
+    );
+    return item.onOpen ? (
+      <button type="button" className="tp-today__item" data-tone={item.tone} onClick={item.onOpen} aria-haspopup="dialog">{body}</button>
+    ) : (
+      <div className="tp-today__item" data-tone={item.tone}>{body}</div>
+    );
+  };
+  return (
+    <section className="tp-today" aria-labelledby="tp-today-title">
+      <h3 id="tp-today-title" className="tp-today__title">اليوم</h3>
+      <ul className="tp-today__list">
+        {items.map((item) => <li key={item.key}>{tile(item)}</li>)}
+        {calls ? (
+          <li className="tp-today__calls-cell">
+            <button type="button" className="tp-today__item tp-today__calls" data-tone="info" onClick={onOpenCalls} aria-haspopup="dialog" disabled={!onOpenCalls}>
+              <span className="tp-today__icon" aria-hidden="true"><PhoneCall /></span>
+              <span className="tp-today__value">{calls.doneToday.toLocaleString("en-US")}</span>
+              <span className="tp-today__label">مكالمات اليوم</span>
+              <span className="tp-today__progress">
+                <span className="tp-today__bar" aria-hidden="true">
+                  <i style={{ inlineSize: `${(rate ?? 0) * 100}%` }} />
+                </span>
+                <span className="tp-today__progress-text">
+                  منجز <bdi dir="ltr">{calls.done.toLocaleString("en-US")}</bdi> من <bdi dir="ltr">{calls.target.toLocaleString("en-US")}</bdi>
+                  {rate !== null ? <> · <bdi dir="ltr">{Math.round(rate * 100)}%</bdi></> : null}
+                </span>
+              </span>
+            </button>
+          </li>
+        ) : null}
+      </ul>
+    </section>
   );
 }
 
@@ -387,7 +454,46 @@ export function DashboardView({
     ...(canUseMirmazPro
       ? [{ key: "mirmaz", label: "مرماز برو", hint: "درجات بانتظار المعالجة", count: alerts?.mirmazHoldsPending ?? 0, icon: ClipboardCheck, onOpen: () => setMirmazProOpen(true) }]
       : []),
+    ...(canViewGracePeriods
+      ? [{ key: "grace-ending", label: "فترات سماح تنتهي قريباً", hint: "تنتهي اليوم أو غداً", count: alerts?.graceEndingSoon ?? 0, icon: CalendarClock, onOpen: () => setGracePeriodsOpen(true) }]
+      : []),
   ];
+
+  // «اليوم» and the active card's change come from the chart's days.
+  const [trendDays, setTrendDays] = useState<StudentTrendDay[]>([]);
+  const today = trendDays[trendDays.length - 1];
+  const yesterday = trendDays[trendDays.length - 2];
+  const activeChange = today && yesterday ? today.active - yesterday.active : null;
+  const todayItems: TodayItem[] = [
+    { key: "registrations", label: "تسجيل جديد", value: today?.registrations ?? null, icon: UserPlus, tone: "info" },
+    { key: "dismissals", label: "فصلوا", value: today?.dismissals ?? null, icon: UserX, tone: "danger" },
+    { key: "reactivations", label: "رجعوا من الفصل", value: today?.reactivations ?? null, icon: RotateCcw, tone: "success" },
+    ...(canViewGracePeriods && alerts?.graceStartingToday !== null && alerts?.graceStartingToday !== undefined
+      ? [{ key: "grace", label: "سماح يبدأ اليوم", value: alerts.graceStartingToday, icon: CalendarClock, tone: "warning" as const, onOpen: () => setGracePeriodsOpen(true) }]
+      : []),
+  ];
+
+  // The day's calls, for the admin and the supervisors only. The numbers are
+  // heavy to count, so a data change reloads them at most every two minutes.
+  const [callsToday, setCallsToday] = useState<CallTotals | null>(null);
+  const callsLoadedAt = useRef(0);
+  useEffect(() => {
+    if (!canSeeCallStats) {
+      setCallsToday(null);
+      return;
+    }
+    if (Date.now() - callsLoadedAt.current < 120_000) return;
+    const controller = new AbortController();
+    callDailyStatsApi
+      .get(baghdadTodayKey(), controller.signal)
+      .then((data) => {
+        callsLoadedAt.current = Date.now();
+        setCallsToday(withChosenGroups(data, { discounted: true, full: true }).totals);
+      })
+      // A failed or cancelled load leaves the tile as it was and tries again on the next change.
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [canSeeCallStats, syncKey]);
 
   const groupLinks = (group: ShortcutGroup) =>
     visibleShortcuts
@@ -479,10 +585,16 @@ export function DashboardView({
         </div>
       )}
 
-      <StudentKpis stats={stats} loading={initialLoading} />
+      <StudentKpis stats={stats} loading={initialLoading} activeChange={activeChange} />
+
+      <TodayStrip
+        items={todayItems}
+        calls={callsToday}
+        onOpenCalls={canViewCallNotes ? () => setCallsOpen(true) : undefined}
+      />
 
       <div className="tp-dashboard__insights">
-        <StudentTrendChart syncKey={syncKey} />
+        <StudentTrendChart syncKey={syncKey} onDays={setTrendDays} />
         <AttentionPanel items={attentionItems} />
       </div>
 

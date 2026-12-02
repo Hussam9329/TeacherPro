@@ -41,10 +41,12 @@ const days = trend.buildStudentTrend({
   reactivations: [{ studentId: "f", day: "2026-10-18" }],
 });
 assert.deepEqual(days, [
-  { date: "2026-10-16", registrations: 0, dismissals: 1, archivals: 0, active: 97 },
-  { date: "2026-10-17", registrations: 2, dismissals: 0, archivals: 0, active: 99 },
-  { date: "2026-10-18", registrations: 1, dismissals: 1, archivals: 0, active: 100 },
+  { date: "2026-10-16", registrations: 0, dismissals: 1, archivals: 0, reactivations: 0, active: 97 },
+  { date: "2026-10-17", registrations: 2, dismissals: 0, archivals: 0, reactivations: 0, active: 99 },
+  { date: "2026-10-18", registrations: 1, dismissals: 1, archivals: 0, reactivations: 1, active: 100 },
 ]);
+// The day's reactivations are its own number too («رجعوا من الفصل» on the dashboard).
+assert.equal(days[2].reactivations, 1);
 
 // Archivals: counted per day; only an active student's archive leaves the
 // active count, and a restore from the archive returns to it.
@@ -62,8 +64,8 @@ const archived = trend.buildStudentTrend({
   restorations: [{ studentId: "c", day: "2026-10-18" }],
 });
 assert.deepEqual(archived, [
-  { date: "2026-10-17", registrations: 0, dismissals: 0, archivals: 0, active: 50 },
-  { date: "2026-10-18", registrations: 0, dismissals: 0, archivals: 2, active: 50 },
+  { date: "2026-10-17", registrations: 0, dismissals: 0, archivals: 0, reactivations: 0, active: 50 },
+  { date: "2026-10-18", registrations: 0, dismissals: 0, archivals: 2, reactivations: 0, active: 50 },
 ], "18th: +1 restored −1 archived while active = 0 change; two students archived");
 assert.equal(trend.archivedWhileActive("… الحالة السابقة: نشط. الفرص قبل الأرشفة: 3"), true);
 assert.equal(trend.archivedWhileActive("… الحالة السابقة: مفصول. الفرص قبل الأرشفة: 0"), false);

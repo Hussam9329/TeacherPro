@@ -3265,7 +3265,7 @@ tr[data-dismissed="true"] > td:first-child { box-shadow: inset -4px 0 0 var(--st
   line-height: 1.5;
   vertical-align: middle;
 }
-/* «إجمالي الطلاب»: the rail's green-black, its gold icon, and the split by status. */
+/* «إجمالي الطلاب»: the rail's green-black and its gold icon. */
 .tp-dashboard__stat--total {
   border-color: transparent;
   background:
@@ -3279,20 +3279,78 @@ tr[data-dismissed="true"] > td:first-child { box-shadow: inset -4px 0 0 var(--st
 }
 .tp-dashboard__stat--total .tp-dashboard__stat-label { color: color-mix(in srgb, var(--sidebar-foreground) 72%, transparent); }
 .tp-dashboard__stat--total .tp-dashboard__stat-value { color: var(--sidebar-foreground); }
-.tp-dashboard__split {
-  grid-column: 1 / -1;
-  display: flex;
-  gap: 2px;
-  inline-size: 100%;
-  block-size: 0.45rem;
-  border-radius: 999px;
-  overflow: hidden;
+/* The active card: how much the active count changed today. */
+.tp-dashboard__stat-change {
+  margin-block-start: 0.2rem;
+  color: var(--muted-foreground);
+  font-size: 0.78rem;
+  font-weight: 750;
+  line-height: 1.5;
 }
-.tp-dashboard__split > span { flex-basis: 0; min-inline-size: 3px; }
-.tp-dashboard__split > [data-part="active"] { background: var(--chart-2); }
-.tp-dashboard__split > [data-part="dismissed"] { background: var(--chart-4); }
-.tp-dashboard__split > [data-part="archived"] { background: var(--chart-archived); }
-.tp-dashboard__split > [data-part="other"] { background: var(--tp-soft); }
+.tp-dashboard__stat-change bdi { font-weight: 900; font-variant-numeric: tabular-nums; }
+.tp-dashboard__stat-change[data-direction="up"] bdi { color: var(--status-success-fg); }
+.tp-dashboard__stat-change[data-direction="down"] bdi { color: var(--status-danger-fg); }
+
+/* «اليوم»: the day's numbers in one quiet row under the cards. */
+.tp-today { display: grid; gap: 0.6rem; min-inline-size: 0; }
+.tp-today__title { margin: 0; color: var(--foreground); font-size: 1.05rem; font-weight: 900; line-height: 1.4; }
+.tp-today__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@container dashboard (min-width: 40rem) {
+  .tp-today__list { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); }
+}
+.tp-today__calls-cell { grid-column: 1 / -1; }
+@container dashboard (min-width: 40rem) {
+  .tp-today__calls-cell { grid-column: span 2; }
+}
+.tp-today__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "icon value" "icon label";
+  align-items: center;
+  column-gap: 0.7rem;
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 4rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  border-radius: 1rem;
+  background: var(--card);
+  color: var(--foreground);
+  text-align: start;
+  touch-action: manipulation;
+}
+button.tp-today__item { transition: border-color 150ms, background-color 150ms; }
+button.tp-today__item:not(:disabled):hover { border-color: var(--tone-line); background: color-mix(in srgb, var(--tone) 6%, var(--card)); }
+button.tp-today__item:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.tp-today__icon {
+  grid-area: icon;
+  display: grid;
+  place-items: center;
+  inline-size: 2.4rem;
+  block-size: 2.4rem;
+  border-radius: 0.8rem;
+  background: var(--tone-tint);
+  color: var(--tone-ink);
+}
+.tp-today__icon svg { inline-size: 1.15rem; block-size: 1.15rem; }
+.tp-today__value { grid-area: value; color: var(--foreground); font-size: 1.4rem; font-weight: 900; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.tp-today__label { grid-area: label; color: var(--muted-foreground); font-size: 0.8rem; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; }
+.tp-today__calls { grid-template-areas: "icon value" "icon label" "progress progress"; row-gap: 0.1rem; }
+.tp-today__progress { grid-area: progress; display: grid; gap: 0.3rem; margin-block-start: 0.45rem; }
+.tp-today__bar { display: block; block-size: 0.4rem; border-radius: 999px; background: var(--tone-tint); overflow: hidden; }
+.tp-today__bar > i { display: block; block-size: 100%; border-radius: inherit; background: var(--tone); }
+.tp-today__progress-text { color: var(--muted-foreground); font-size: 0.75rem; font-weight: 700; }
+.tp-today__progress-text bdi { color: var(--foreground); font-weight: 850; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) {
+  button.tp-today__item { transition: none; }
+}
 
 /* Dashboard shortcuts: a notification number in the corner when something
    there waits for someone. It sits inside the card's own corner (on a phone
@@ -3453,9 +3511,7 @@ tr[data-dismissed="true"] > td:first-child { box-shadow: inset -4px 0 0 var(--st
 .tp-trend__grid--v { display: none; opacity: 0.7; }
 .tp-trend__grid--v[data-labelled] { display: inline; }
 .tp-trend__tick { fill: var(--muted-foreground); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.tp-trend__tick--band { fill: var(--status-success-fg); opacity: 0.85; }
-.tp-trend__cursor line { stroke: var(--muted-foreground); stroke-width: 1; stroke-dasharray: 4 4; }
-.tp-trend__cursor circle { stroke: var(--card); stroke-width: 2.5; }
+.tp-trend__hover { fill: color-mix(in srgb, var(--muted-foreground) 10%, transparent); }
 .tp-trend__tooltip {
   position: absolute;
   z-index: 2;
@@ -3478,7 +3534,6 @@ tr[data-dismissed="true"] > td:first-child { box-shadow: inset -4px 0 0 var(--st
 .tp-trend__dot { display: inline-block; flex: none; inline-size: 0.7rem; block-size: 0.7rem; border-radius: 50%; }
 .tp-trend__legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.6rem; margin: 0; padding: 0; list-style: none; color: var(--foreground); font-size: 0.875rem; font-weight: 700; }
 .tp-trend__legend li { display: inline-flex; align-items: center; gap: 0.45rem; }
-.tp-trend__legend-note { color: var(--muted-foreground); font-size: 0.72rem; font-weight: 600; }
 .tp-trend__message { display: grid; place-items: center; gap: 0.6rem; min-block-size: 280px; color: var(--muted-foreground); font-size: 0.9rem; font-weight: 650; text-align: center; }
 .tp-trend__retry { min-block-size: 2.5rem; padding-inline: 1rem; border: 1px solid var(--border); border-radius: 999px; color: var(--foreground); font-weight: 800; }
 
@@ -3558,6 +3613,19 @@ tr[data-dismissed="true"] > td:first-child { box-shadow: inset -4px 0 0 var(--st
 .tp-dashboard__shortcut[data-tone]:hover,
 .tp-dashboard__shortcut[data-tone]:focus-visible { background: color-mix(in srgb, var(--tone) 8%, var(--card)); }
 .tp-dashboard__shortcut-icon { inline-size: 2.25rem; block-size: 2.25rem; border-radius: 0.75rem; }
+@media (min-width: 1024px) {
+  .tp-dashboard__heading { font-size: 1rem; }
+  .tp-dashboard__heading svg { inline-size: 1.1rem; block-size: 1.1rem; }
+  .tp-dashboard__navigation { gap: 0.6rem; }
+  .tp-dashboard__groups { gap: 0.75rem; }
+  .tp-dashboard__group { padding: 0.5rem; border-radius: 1rem; }
+  .tp-dashboard__group-title { padding: 0.2rem 0.5rem 0.3rem; font-size: 0.75rem; }
+  .tp-dashboard__shortcut { min-block-size: 2.25rem; padding: 0.3rem 0.45rem; gap: 0.55rem; border-radius: 0.7rem; }
+  .tp-dashboard__shortcut-icon { inline-size: 1.7rem; block-size: 1.7rem; border-radius: 0.55rem; }
+  .tp-dashboard__shortcut-icon svg { inline-size: 0.95rem; block-size: 0.95rem; }
+  .tp-dashboard__shortcut-label { font-size: 0.78rem; line-height: 1.4; }
+  .tp-dashboard__alert { min-inline-size: 1.3rem; block-size: 1.3rem; font-size: 0.7rem; }
+}
 .tp-dashboard__shortcut-icon svg { inline-size: 1.15rem; block-size: 1.15rem; }
 .tp-dashboard__shortcut-label { font-size: 0.9rem; font-weight: 800; }
 /* The waiting number sits at the row's end, centred on it. */
