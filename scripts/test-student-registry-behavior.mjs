@@ -894,3 +894,19 @@ test("registry list, counts and export all send the registration dates", () => {
   assert.match(stats, /registrationCreatedAtWhere\(/);
   assert.equal((api.match(/registeredFrom: query\.registeredFrom/g) || []).length, 2);
 });
+
+const dismissedFilters = loadTypeScriptModule("src/lib/dismissed-student-filters-server.ts");
+
+test("dismissal date filter keeps students with a dismissal event on those Baghdad days", () => {
+  const on = registration.registrationCreatedAtWhere("2026-12-02", "2026-12-02");
+  const where = dismissedFilters.dismissedHistoryWhere(on);
+  const [logs, notes] = where.OR;
+  assert.deepEqual(logs.opportunityLogs.some.AND[1], { date: on });
+  assert.deepEqual(notes.studentNotes.some.AND[1], { date: on });
+  // Without dates it is the plain history check used by the scope buttons.
+  assert.equal(dismissedFilters.dismissedHistoryWhere().OR[0].opportunityLogs.some.AND, undefined);
+  assert.equal(
+    registration.registrationFilterLabel({ preset: "yesterday", from: "", to: "" }, "2026-12-03", "الفصل"),
+    "الفصل: أمس",
+  );
+});

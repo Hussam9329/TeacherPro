@@ -50,7 +50,7 @@ export async function GET(req: NextRequest) {
   try {
     const searchParams = new URL(req.url).searchParams;
     const systemWhere = buildDismissedHistoryScopeWhere("all");
-    const filteredWhere = buildDismissedStudentWhere(searchParams);
+    const filteredWhere = await buildDismissedStudentWhere(searchParams);
     const [system, filtered] = await Promise.all([
       collectDismissedStats(systemWhere),
       collectDismissedStats(filteredWhere),

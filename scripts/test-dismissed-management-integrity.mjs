@@ -198,6 +198,22 @@ must(
   "يجب أن يكون زر تعهد المفصول داخل إدارة المفصولين فقط وبآلية خادمية محمية.",
 );
 
+const dismissedFilters = read("src/lib/dismissed-student-filters-server.ts");
+must(
+  ["dismissedFrom", "dismissedTo", 'params.set("early", "1")'].every(
+    (marker) => (page.split(marker).length - 1) >= 2,
+  ) &&
+    page.includes("تاريخ الفصل") &&
+    page.includes("انفصل بأول 7 أيام من تسجيله") &&
+    dismissedFilters.includes("dismissedHistoryWhere(dismissedOn)") &&
+    dismissedFilters.includes('searchParams.get("early")') &&
+    dismissedFilters.includes("EARLY_DISMISSAL_DAYS = 7") &&
+    listRoute.includes("await buildDismissedStudentWhere(searchParams)") &&
+    statsRoute.includes("await buildDismissedStudentWhere(searchParams)"),
+  "فلترا «تاريخ الفصل» و«انفصل بأول 7 أيام» يمران على القائمة والأعداد من نفس الشرط",
+  "يجب أن ترسل القائمة والأعداد فلتري تاريخ الفصل والفصل المبكر، ويطبقهما الخادم من buildDismissedStudentWhere.",
+);
+
 if (failed) {
   console.error("\nفشل اختبار سلامة إدارة المفصولين.");
   process.exit(1);

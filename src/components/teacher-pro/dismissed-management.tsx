@@ -15,7 +15,13 @@ import { useShallow } from "zustand/react/shallow";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useActionLock } from "@/hooks/use-action-lock";
 import { useTeacherProBackgroundSyncDetector, useTeacherProSyncKey } from "@/hooks/use-teacherpro-sync";
-import { formatBaghdadDateTime } from "@/lib/baghdad-time";
+import { baghdadTodayKey, formatBaghdadDateTime } from "@/lib/baghdad-time";
+import {
+  REGISTRATION_PRESET_LABELS,
+  readRegistrationFilter,
+  registrationFilterLabel,
+  registrationRange,
+} from "@/lib/student-registration-filter";
 import { studentApi, studentProfileLogApi } from "@/lib/api";
 import { toast } from "@/lib/user-toast";
 import { emitTeacherProDataChanged } from "@/lib/teacherpro-sync";
@@ -393,6 +399,27 @@ export function DismissedManagementView() {
   const [courseId, setCourseId] = useUrlState("course");
   const [historyScope, setHistoryScope] = useUrlState("scope", "current") as unknown as ["all" | "current" | "former", React.Dispatch<React.SetStateAction<"all" | "current" | "former">>];
   const [notesFilter, setNotesFilter] = useUrlState("notes", "all") as unknown as [NotesFilter, React.Dispatch<React.SetStateAction<NotesFilter>>];
+  // «تاريخ الفصل»: a ready range or two dates, kept in the link like the rest.
+  const [dismissedOn, setDismissedOn] = useUrlState("dismissedOn");
+  const [dismissedFromInput, setDismissedFromInput] = useUrlState("dismissedFrom");
+  const [dismissedToInput, setDismissedToInput] = useUrlState("dismissedTo");
+  const dismissalFilter = readRegistrationFilter({
+    preset: dismissedOn,
+    from: dismissedFromInput,
+    to: dismissedToInput,
+  });
+  const dismissalTodayKey = baghdadTodayKey();
+  const dismissalDays = registrationRange(dismissalFilter, dismissalTodayKey);
+  const dismissedFrom = dismissalDays?.from || "";
+  const dismissedTo = dismissalDays?.to || "";
+  const clearDismissalDate = () => {
+    setDismissedOn("");
+    setDismissedFromInput("");
+    setDismissedToInput("");
+  };
+  // «انفصل بأول 7 أيام من تسجيله»: a new student who likely missed a grace period.
+  const [earlyFilter, setEarlyFilter] = useUrlState("early");
+  const earlyOnly = earlyFilter === "1";
   const [page, setPage] = useUrlNumberState("page");
   // «إرجاع الطالب» from a profile opened while this page is already showing.
   useEffect(
@@ -469,6 +496,9 @@ export function DismissedManagementView() {
     if (courseId) params.set("courseId", courseId);
     params.set("historyScope", historyScope);
     if (notesFilter !== "all") params.set("notesFilter", notesFilter);
+    if (dismissedFrom) params.set("dismissedFrom", dismissedFrom);
+    if (dismissedTo) params.set("dismissedTo", dismissedTo);
+    if (earlyOnly) params.set("early", "1");
     if (debouncedSearch.trim()) params.set("q", debouncedSearch.trim());
 
     const silent = isBackgroundSync();
@@ -524,7 +554,7 @@ export function DismissedManagementView() {
       });
 
     return () => controller.abort();
-  }, [courseId, debouncedSearch, historyScope, notesFilter, page, mergeStudentsCache, syncKey, isBackgroundSync, reloadKey]);
+  }, [courseId, debouncedSearch, historyScope, notesFilter, dismissedFrom, dismissedTo, earlyOnly, page, mergeStudentsCache, syncKey, isBackgroundSync, reloadKey]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -532,6 +562,9 @@ export function DismissedManagementView() {
     const params = new URLSearchParams({ historyScope: "all" });
     if (courseId) params.set("courseId", courseId);
     if (notesFilter !== "all") params.set("notesFilter", notesFilter);
+    if (dismissedFrom) params.set("dismissedFrom", dismissedFrom);
+    if (dismissedTo) params.set("dismissedTo", dismissedTo);
+    if (earlyOnly) params.set("early", "1");
     if (debouncedSearch.trim()) params.set("q", debouncedSearch.trim());
 
     const silent = isBackgroundSync();
@@ -568,7 +601,7 @@ export function DismissedManagementView() {
       });
 
     return () => controller.abort();
-  }, [courseId, debouncedSearch, notesFilter, syncKey, isBackgroundSync]);
+  }, [courseId, debouncedSearch, notesFilter, dismissedFrom, dismissedTo, earlyOnly, syncKey, isBackgroundSync]);
 
   useEffect(() => {
     const controllers = historyControllersRef.current;
@@ -579,7 +612,7 @@ export function DismissedManagementView() {
       controllers.forEach((controller) => controller.abort());
       controllers.clear();
     };
-  }, [courseId, debouncedSearch, historyScope, page]);
+  }, [courseId, debouncedSearch, historyScope, dismissedFrom, dismissedTo, earlyOnly, page]);
 
   // A change elsewhere leaves an open record open; the closed ones reload
   // fresh the next time they open.
@@ -962,7 +995,10 @@ export function DismissedManagementView() {
           setHistoryScope(value as "all" | "current" | "former");
           setPage(1);
         }}
-        activeFilterCount={Number(Boolean(courseId)) + Number(notesFilter !== "all")}
+        activeFilterCount={
+          Number(Boolean(courseId)) + Number(notesFilter !== "all") +
+          Number(Boolean(dismissalDays)) + Number(earlyOnly)
+        }
         activeFilters={[
           ...(courseId
             ? [{ key: "course", label: `الدورة: ${courses.find((course) => course.id === courseId)?.name || "—"}`, onClear: () => { setCourseId(""); setPage(1); } }]
@@ -970,10 +1006,18 @@ export function DismissedManagementView() {
           ...(notesFilter !== "all"
             ? [{ key: "notes", label: notesFilter === "with-notes" ? "عندهم ملاحظات" : "بدون ملاحظات", onClear: () => { setNotesFilter("all"); setPage(1); } }]
             : []),
+          ...(dismissalDays
+            ? [{ key: "dismissed-on", label: registrationFilterLabel(dismissalFilter, dismissalTodayKey, "الفصل"), onClear: () => { clearDismissalDate(); setPage(1); } }]
+            : []),
+          ...(earlyOnly
+            ? [{ key: "early", label: "انفصل بأول 7 أيام من تسجيله", onClear: () => { setEarlyFilter(""); setPage(1); } }]
+            : []),
         ]}
         onClearFilters={() => {
           setCourseId("");
           setNotesFilter("all");
+          clearDismissalDate();
+          setEarlyFilter("");
           setPage(1);
         }}
         filters={
@@ -1016,6 +1060,80 @@ export function DismissedManagementView() {
                   <SelectItem value="all">الكل</SelectItem>
                   <SelectItem value="with-notes">عندهم ملاحظات ({statsLoading ? "…" : stats.withNotes})</SelectItem>
                   <SelectItem value="without-notes">بدون ملاحظات</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="dismissed-on">تاريخ الفصل</Label>
+              <Select
+                value={dismissalFilter.preset || "all"}
+                onValueChange={(value) => {
+                  setDismissedOn(value === "all" ? "" : value);
+                  setDismissedFromInput("");
+                  setDismissedToInput("");
+                  setPage(1);
+                }}
+              >
+                <SelectTrigger id="dismissed-on">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">كل التواريخ</SelectItem>
+                  {Object.entries(REGISTRATION_PRESET_LABELS).map(([value, label]) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {dismissalFilter.preset === "custom" && (
+              <>
+                <div className="space-y-1.5">
+                  <Label htmlFor="dismissed-from">من تاريخ</Label>
+                  <Input
+                    id="dismissed-from"
+                    type="date"
+                    dir="ltr"
+                    max={dismissalTodayKey}
+                    value={dismissalFilter.from}
+                    onChange={(e) => {
+                      setDismissedFromInput(e.target.value);
+                      setPage(1);
+                    }}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="dismissed-to">إلى تاريخ</Label>
+                  <Input
+                    id="dismissed-to"
+                    type="date"
+                    dir="ltr"
+                    max={dismissalTodayKey}
+                    value={dismissalFilter.to}
+                    onChange={(e) => {
+                      setDismissedToInput(e.target.value);
+                      setPage(1);
+                    }}
+                  />
+                </div>
+              </>
+            )}
+            <div className="space-y-1.5">
+              <Label htmlFor="dismissed-early">وقت الفصل من التسجيل</Label>
+              <Select
+                value={earlyOnly ? "1" : "all"}
+                onValueChange={(value) => {
+                  setEarlyFilter(value === "1" ? "1" : "");
+                  setPage(1);
+                }}
+              >
+                <SelectTrigger id="dismissed-early">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">الكل</SelectItem>
+                  <SelectItem value="1">بأول 7 أيام</SelectItem>
                 </SelectContent>
               </Select>
             </div>

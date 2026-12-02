@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
       100,
       positiveInteger(searchParams, "pageSize", 50),
     );
-    const where = buildDismissedStudentWhere(searchParams);
+    const where = await buildDismissedStudentWhere(searchParams);
 
     const [totalCount, students] = await db.$transaction([
       db.student.count({ where }),
