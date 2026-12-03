@@ -2249,6 +2249,9 @@ export type LogListQuery = {
   q?: string;
   module?: string;
   user?: string;
+  /** Baghdad days «YYYY-MM-DD», both included. */
+  from?: string;
+  to?: string;
   page?: number;
   pageSize?: number;
 };
@@ -2259,6 +2262,8 @@ export const logApi = {
       q: query.q,
       module: query.module,
       user: query.user,
+      from: query.from,
+      to: query.to,
       page: query.page ?? 1,
       pageSize: query.pageSize ?? 50,
     });
@@ -2267,6 +2272,8 @@ export const logApi = {
         modules?: string[];
         moduleCounts?: Array<{ module: string; count: number }>;
         users?: string[];
+        /** Logs per user under the other filters. */
+        userCounts?: Array<{ userName: string; count: number }>;
         totalCount?: number;
         systemTotalCount?: number;
         page?: number;

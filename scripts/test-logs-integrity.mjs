@@ -98,6 +98,22 @@ must(
   "يجب ربط اختبار السجلات داخل package.json.",
 );
 
+must(
+  logsRoute.includes("registrationCreatedAtWhere(searchParams.get('from'), searchParams.get('to'))") &&
+    logsRoute.includes("if (time) where.time = time;") &&
+    logsRoute.includes("delete userFreeWhere.userName;") &&
+    logsRoute.includes("by: ['userName'], where: userFreeWhere, _count: { _all: true }") &&
+    logsRoute.includes("userCounts:") &&
+    api.includes("from: query.from") &&
+    api.includes("to: query.to") &&
+    logsView.includes("from: dateFrom || undefined") &&
+    logsView.includes("to: dateTo || undefined") &&
+    logsView.includes("تاريخ") &&
+    logsView.includes("userCounts[u] ?? 0"),
+  "فلتر تاريخ السجلات يمر للخادم، وقائمة المستخدمين تعرض عدد عمليات كل واحد حسب الفلاتر",
+  "يجب أن يرسل السجل from/to، ويطبقهما الخادم على time، ويرجع userCounts بدون فلتر المستخدم نفسه.",
+);
+
 if (failed) {
   console.error("\nفشل اختبار السجلات.");
   process.exit(1);

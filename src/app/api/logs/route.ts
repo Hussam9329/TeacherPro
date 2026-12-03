@@ -7,6 +7,7 @@ import type { Prisma } from '@prisma/client';
 import { db } from '@/lib/db';
 import { routeErrorResponse } from '@/lib/route-helpers';
 import { extractAuditEntityIds, formatAuditLogDisplay } from '@/lib/audit-log-display';
+import { registrationCreatedAtWhere } from '@/lib/student-registration-filter';
 import { SECOND_CHAPTER_TRANSITION_MARKER_ID } from '@/lib/second-chapter-transition';
 
 /**
@@ -137,6 +138,9 @@ export async function GET(req: NextRequest) {
     const where: Prisma.AuditLogWhereInput = {};
     if (moduleName) where.module = moduleName;
     if (userName) where.userName = userName;
+    // «التاريخ»: Baghdad days, both ends included.
+    const time = registrationCreatedAtWhere(searchParams.get('from'), searchParams.get('to'));
+    if (time) where.time = time;
     if (q) {
       where.OR = [
         { module: { contains: q, mode: 'insensitive' } },
@@ -150,6 +154,9 @@ export async function GET(req: NextRequest) {
     // whatever section is picked, so each button says what it would show.
     const moduleFreeWhere: Prisma.AuditLogWhereInput = { ...where };
     delete moduleFreeWhere.module;
+    // The same for the user list: how many each user did under the other filters.
+    const userFreeWhere: Prisma.AuditLogWhereInput = { ...where };
+    delete userFreeWhere.userName;
 
     // While someone types a search, the section and user lists and the system
     // total do not depend on it: reuse them for a short while instead of
@@ -168,10 +175,11 @@ export async function GET(req: NextRequest) {
           logsOverviewCache = { at: Date.now(), systemTotal, modules, users };
           return logsOverviewCache;
         });
-    const [logs, overview, moduleGroups] = await Promise.all([
+    const [logs, overview, moduleGroups, userGroups] = await Promise.all([
       db.auditLog.findMany({ where, orderBy: { time: 'desc' }, skip, take: limit }),
       overviewPromise,
       db.auditLog.groupBy({ by: ['module'], where: moduleFreeWhere, _count: { _all: true } }),
+      db.auditLog.groupBy({ by: ['userName'], where: userFreeWhere, _count: { _all: true } }),
     ]);
     const systemTotalCount = overview.systemTotal;
     const modulesRaw = overview.modules;
@@ -231,6 +239,9 @@ export async function GET(req: NextRequest) {
         .map((group) => ({ module: group.module, count: group._count._all }))
         .sort((a, b) => b.count - a.count),
       users: usersRaw.map((item) => item.userName || '').filter(Boolean),
+      userCounts: userGroups
+        .filter((group) => group.userName)
+        .map((group) => ({ userName: group.userName as string, count: group._count._all })),
       total: totalCount,
       totalCount,
       systemTotalCount,

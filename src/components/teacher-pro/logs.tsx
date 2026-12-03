@@ -26,7 +26,13 @@ import { ExportDialog, type ExportColumn } from "./export-dialog";
 import { ListToolbar, type ListChipTone } from "./list-toolbar";
 import { humanizeTeacherProText } from "@/lib/teacherpro-language";
 import { formatAppDate, formatAppTime } from "@/lib/format";
-import { formatBaghdadDateTime, toBaghdadDateTimeLocal } from "@/lib/baghdad-time";
+import { baghdadTodayKey, formatBaghdadDateTime, toBaghdadDateTimeLocal } from "@/lib/baghdad-time";
+import {
+  REGISTRATION_PRESET_LABELS,
+  readRegistrationFilter,
+  registrationFilterLabel,
+  registrationRange,
+} from "@/lib/student-registration-filter";
 
 type AuditLogDisplayItem = {
   label: string;
@@ -122,6 +128,8 @@ export function LogsView() {
   const [modules, setModules] = useState<string[]>([]);
   const [moduleCounts, setModuleCounts] = useState<Array<{ module: string; count: number }>>([]);
   const [users, setUsers] = useState<string[]>([]);
+  // How many logs each user has under the other filters, for the user list.
+  const [userCounts, setUserCounts] = useState<Record<string, number> | null>(null);
   // Search, filters and page live in the link: a refresh or a copied link keeps them.
   const [search, setSearch] = useUrlState("q");
   // Wait for a pause in typing so a name is one request, not one per letter.
@@ -129,6 +137,20 @@ export function LogsView() {
   // «عرض بالسجلات» from another page arrives with ?module=… already chosen.
   const [filterModule, setFilterModule] = useUrlState("module");
   const [filterUser, setFilterUser] = useUrlState("user");
+  // «التاريخ»: a ready range or two dates, kept in the link like the rest.
+  const [dateOn, setDateOn] = useUrlState("on");
+  const [dateFromInput, setDateFromInput] = useUrlState("from");
+  const [dateToInput, setDateToInput] = useUrlState("to");
+  const dateFilter = readRegistrationFilter({ preset: dateOn, from: dateFromInput, to: dateToInput });
+  const logsTodayKey = baghdadTodayKey();
+  const dateDays = registrationRange(dateFilter, logsTodayKey);
+  const dateFrom = dateDays?.from || "";
+  const dateTo = dateDays?.to || "";
+  const clearDate = () => {
+    setDateOn("");
+    setDateFromInput("");
+    setDateToInput("");
+  };
   const [page, setPage] = useUrlNumberState("page");
   const [pageSize, setPageSize] = useState(20);
   const [totalCount, setTotalCount] = useState(0);
@@ -149,6 +171,8 @@ export function LogsView() {
           q: debouncedSearch || undefined,
           module: filterModule || undefined,
           user: filterUser || undefined,
+          from: dateFrom || undefined,
+          to: dateTo || undefined,
           page,
           pageSize,
         },
@@ -189,6 +213,11 @@ export function LogsView() {
             .map((item) => ({ module: item.module, count: Number(item.count) || 0 })),
         );
         setUsers((result.users || []).filter(Boolean));
+        setUserCounts(
+          result.userCounts
+            ? Object.fromEntries(result.userCounts.map((item) => [item.userName, Number(item.count) || 0]))
+            : null,
+        );
         setTotalCount(Number(result.totalCount || nextLogs.length || 0));
         setSystemTotalCount(Number(result.systemTotalCount || result.totalCount || nextLogs.length || 0));
         setTotalPages(Math.max(1, Number(result.totalPages || 1)));
@@ -208,6 +237,8 @@ export function LogsView() {
     debouncedSearch,
     filterModule,
     filterUser,
+    dateFrom,
+    dateTo,
     isBackgroundSync,
     page,
     pageSize,
@@ -217,6 +248,7 @@ export function LogsView() {
 
   const resetFilters = () => {
     setFilterUser("");
+    clearDate();
     setPage(1);
   };
 
@@ -292,12 +324,15 @@ export function LogsView() {
           setFilterModule(value);
           setPage(1);
         }}
-        activeFilterCount={Number(Boolean(filterUser))}
-        activeFilters={
-          filterUser
+        activeFilterCount={Number(Boolean(filterUser)) + Number(Boolean(dateDays))}
+        activeFilters={[
+          ...(filterUser
             ? [{ key: "user", label: `المستخدم: ${filterUser}`, onClear: () => { setFilterUser(""); setPage(1); } }]
-            : []
-        }
+            : []),
+          ...(dateDays
+            ? [{ key: "date", label: registrationFilterLabel(dateFilter, logsTodayKey, "التاريخ"), onClear: () => { clearDate(); setPage(1); } }]
+            : []),
+        ]}
         onClearFilters={resetFilters}
         filters={
           <>
@@ -331,10 +366,67 @@ export function LogsView() {
                 <SelectTrigger id="logs-user"><SelectValue placeholder="كل المستخدمين" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">كل المستخدمين</SelectItem>
-                  {users.map((u) => <SelectItem key={u} value={u}>{u}</SelectItem>)}
+                  {users.map((u) => (
+                    <SelectItem key={u} value={u}>
+                      {userCounts ? `${u} (${userCounts[u] ?? 0})` : u}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="logs-date" className="text-xs font-bold">التاريخ</Label>
+              <Select
+                name="date"
+                value={dateFilter.preset || "all"}
+                onValueChange={(v) => {
+                  setDateOn(v === "all" ? "" : v);
+                  setDateFromInput("");
+                  setDateToInput("");
+                  setPage(1);
+                }}
+              >
+                <SelectTrigger id="logs-date"><SelectValue placeholder="كل التواريخ" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">كل التواريخ</SelectItem>
+                  {Object.entries(REGISTRATION_PRESET_LABELS).map(([value, label]) => (
+                    <SelectItem key={value} value={value}>{label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {dateFilter.preset === "custom" && (
+              <>
+                <div className="space-y-1.5">
+                  <Label htmlFor="logs-date-from" className="text-xs font-bold">من تاريخ</Label>
+                  <Input
+                    id="logs-date-from"
+                    type="date"
+                    dir="ltr"
+                    max={logsTodayKey}
+                    value={dateFilter.from}
+                    onChange={(e) => {
+                      setDateFromInput(e.target.value);
+                      setPage(1);
+                    }}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="logs-date-to" className="text-xs font-bold">إلى تاريخ</Label>
+                  <Input
+                    id="logs-date-to"
+                    type="date"
+                    dir="ltr"
+                    max={logsTodayKey}
+                    value={dateFilter.to}
+                    onChange={(e) => {
+                      setDateToInput(e.target.value);
+                      setPage(1);
+                    }}
+                  />
+                </div>
+              </>
+            )}
             <div className="space-y-1.5">
               <Label htmlFor="logs-page-size" className="text-xs font-bold">عدد السجلات بالصفحة</Label>
               <Select
