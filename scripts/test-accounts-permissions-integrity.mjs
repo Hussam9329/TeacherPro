@@ -254,6 +254,42 @@ must(
   );
 }
 
+// «آخر دخول · آخر عملية» and «بلا نشاط 30 يوم»: read-only from the audit log.
+{
+  const activityRoute = read("src/app/api/accounts/activity/route.ts");
+  const loginRoute = read("src/app/api/auth/login/route.ts");
+  must(
+    activityRoute.includes('requireAnyPermission(req, ["accounts.view", "accounts.users.view"])') &&
+      activityRoute.includes('by: ["userId"]') &&
+      activityRoute.includes("action: LOGIN_SUCCESS_ACTION") &&
+      !/\.(create|update|delete|upsert)(Many)?\(/.test(activityRoute) &&
+      loginRoute.includes("action: 'نجاح تسجيل دخول'") &&
+      loginRoute.includes("userId: user.id") &&
+      accounts.includes("fetch('/api/accounts/activity'") &&
+      accounts.includes("key === 'stale' ? Boolean(activityByUserId) && isStaleAccount(user.active, activityByUserId?.[user.id])"),
+    "آخر دخول وآخر عملية تنقرا من السجلات بنفس صلاحية قائمة الحسابات، بدون أي كتابة",
+    "مسار نشاط الحسابات لازم يكون قراءة فقط، بصلاحية الحسابات، ويعتمد على سجل «نجاح تسجيل دخول» المربوط بالـ userId.",
+  );
+
+  const { createRequire } = await import("node:module");
+  const ts = createRequire(import.meta.url)("typescript");
+  const compiled = ts.transpileModule(read("src/lib/account-activity.ts"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const activity = {};
+  new Function("exports", compiled)(activity);
+  const now = Date.parse("2026-12-03T00:00:00Z");
+  const daysAgo = (days) => new Date(now - days * 86400000).toISOString();
+  must(
+    activity.isStaleAccount(true, null, now) &&
+      activity.isStaleAccount(true, { lastLoginAt: daysAgo(40), lastActivityAt: daysAgo(31) }, now) &&
+      !activity.isStaleAccount(true, { lastLoginAt: daysAgo(40), lastActivityAt: daysAgo(2) }, now) &&
+      !activity.isStaleAccount(true, { lastLoginAt: daysAgo(29), lastActivityAt: null }, now) &&
+      !activity.isStaleAccount(false, null, now),
+    "«بلا نشاط 30 يوم» = حساب فعّال ما دخل ولا سوى عملية من 30 يوم؛ المعطّل ما ينحسب",
+  );
+}
+
 if (failed) {
   console.error("\nفشل اختبار إدارة الحسابات والصلاحيات.");
   process.exit(1);

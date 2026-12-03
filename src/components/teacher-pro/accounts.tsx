@@ -31,6 +31,7 @@ import { searchAny } from '@/lib/validation';
 import { formatAuditLogDisplay } from '@/lib/audit-log-display';
 import { humanizeTeacherProText } from '@/lib/teacherpro-language';
 import { arabicCount } from "@/lib/format";
+import { STALE_ACCOUNT_DAYS, isStaleAccount, type AccountActivity } from '@/lib/account-activity';
 
 // ─── Permission categories for grouping ──────────────────────────────────────
 
@@ -513,14 +514,20 @@ function RolesTab() {
 
 // ─── Users Tab Component ─────────────────────────────────────────────────────
 
-type UserChip = 'all' | 'active' | 'disabled' | 'protected';
+type UserChip = 'all' | 'active' | 'disabled' | 'protected' | 'stale';
 
 const USER_CHIPS: ListChip[] = [
   { key: 'all', label: 'الكل' },
   { key: 'active', label: 'فعّال', tone: 'success' },
   { key: 'disabled', label: 'معطّل', tone: 'danger' },
   { key: 'protected', label: 'محمي', tone: 'muted', hint: 'حسابات المدير: ما تنحذف ولا تنقص صلاحياتها' },
+  { key: 'stale', label: `بلا نشاط ${STALE_ACCOUNT_DAYS} يوم`, tone: 'warning', hint: `حسابات فعّالة ما دخلت ولا سوت أي عملية من ${STALE_ACCOUNT_DAYS} يوم` },
 ];
+
+/** «2 ديسمبر 2026 9:40 م», or «ما مسجل» when the log has nothing. */
+function activityTime(value: string | null | undefined): string {
+  return value ? formatBaghdadDateTime(value) : 'ما مسجل';
+}
 
 function UsersTab() {
   const { users, roles, addUser, updateUser, toggleUser, updateUserPermissions, deleteUser, currentUserId } = useTeacherStore(
@@ -550,6 +557,22 @@ function UsersTab() {
   const [detailsUserId, setDetailsUserId] = useState('');
   const [userSearch, setUserSearch] = useState('');
   const [userChip, setUserChip] = useState<UserChip>('all');
+  // Last login and last operation per account, from the audit log. Null
+  // until read; a failed read leaves the cards without the line.
+  const [activityByUserId, setActivityByUserId] = useState<Record<string, AccountActivity> | null>(null);
+  const userIdsKey = users.map(u => u.id).join(',');
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/accounts/activity', { credentials: 'same-origin', cache: 'no-store', signal: controller.signal })
+      .then(res => (res.ok ? res.json() : null))
+      .then((data: { byUserId?: Record<string, AccountActivity> } | null) => {
+        if (!controller.signal.aborted && data?.byUserId) setActivityByUserId(data.byUserId);
+      })
+      .catch(() => {
+        // Keep the page usable; the activity line is extra information.
+      });
+    return () => controller.abort();
+  }, [userIdsKey]);
   const { locked: isAddingUser, runLocked: runAddUserLocked } = useActionLock();
   const { locked: isSavingUser, runLocked: runSaveUserLocked } = useActionLock();
   const { locked: isSavingPermissions, runLocked: runSavePermissionsLocked } = useActionLock();
@@ -713,10 +736,14 @@ function UsersTab() {
     key === 'active' ? user.active
       : key === 'disabled' ? !user.active
         : key === 'protected' ? isAdminAccount(user)
-          : true;
+          : key === 'stale' ? Boolean(activityByUserId) && isStaleAccount(user.active, activityByUserId?.[user.id])
+            : true;
   const userChips: ListChip[] = USER_CHIPS.map(chip => ({
     ...chip,
-    count: searchedUsers.filter(user => userChipMatches(chip.key as UserChip, user)).length,
+    // The unused-accounts count waits for the activity read.
+    count: chip.key === 'stale' && !activityByUserId
+      ? null
+      : searchedUsers.filter(user => userChipMatches(chip.key as UserChip, user)).length,
   }));
   const shownUsers = searchedUsers.filter(user => userChipMatches(userChip, user));
 
@@ -807,6 +834,15 @@ function UsersTab() {
                     <b>{permissionCount}</b> من <b>{PERMISSION_CATALOG.length}</b> صلاحية
                     {isAdminUser ? ' · كل الصلاحيات دائماً' : ''}
                   </span>
+                  {activityByUserId ? (
+                    <span
+                      className="tp-rcard__line text-xs text-muted-foreground"
+                      data-tone={isStaleAccount(user.active, activityByUserId[user.id]) ? 'warning' : undefined}
+                    >
+                      آخر دخول: {activityTime(activityByUserId[user.id]?.lastLoginAt)}
+                      {' · '}آخر عملية: {activityTime(activityByUserId[user.id]?.lastActivityAt)}
+                    </span>
+                  ) : null}
                 </div>
                 <div className="tp-rcard__foot">
                   <span className="tp-rcard__foot-end">
