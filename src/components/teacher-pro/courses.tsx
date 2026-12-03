@@ -660,9 +660,16 @@ export function CoursesView() {
             </ul>
           </div>
           <dl className="tp-course-card__metrics">
-            <div>
-              <dt>الطلاب</dt>
-              <dd className="text-primary">{row.counts.students}</dd>
+            {/* Active and dismissed apart, so a course losing many students
+                shows on its card; the full count with archived is on hover
+                and in the settings window. */}
+            <div title={`كل الطلاب المرتبطين مع المؤرشفين: ${row.counts.students}`}>
+              <dt>نشطون</dt>
+              <dd className="text-success">{row.counts.activeStudents}</dd>
+            </div>
+            <div title={`كل الطلاب المرتبطين مع المؤرشفين: ${row.counts.students}`}>
+              <dt>مفصولون</dt>
+              <dd className="text-danger">{row.counts.dismissedStudents}</dd>
             </div>
             <div>
               <dt>الامتحانات</dt>
