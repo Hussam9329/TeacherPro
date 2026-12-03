@@ -274,6 +274,8 @@
 .tp-rcard__title { color: var(--tone-ink, var(--tp-text)); font-size: 1rem; font-weight: 800; line-height: 1.55; overflow-wrap: anywhere; }
 .tp-rcard__line { color: var(--tp-text-muted); font-size: 0.8rem; font-weight: 500; line-height: 1.7; overflow-wrap: anywhere; }
 .tp-rcard__line b { color: var(--tp-text); font-variant-numeric: tabular-nums; }
+/* A line that needs a look, e.g. an account with no activity for a month. */
+.tp-rcard__line[data-tone] { color: var(--tone-ink); }
 
 /* Footer: below a hairline, always at the card's bottom. */
 .tp-rcard__foot {
