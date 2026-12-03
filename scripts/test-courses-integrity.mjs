@@ -179,6 +179,17 @@ assert(
   "يوجد أمر اختبار خاص بسلامة تبويبة الدورات داخل package.json",
 );
 
+assert(
+  coursesView.includes("<dt>نشطون</dt>") &&
+    coursesView.includes("{row.counts.activeStudents}</dd>") &&
+    coursesView.includes("<dt>مفصولون</dt>") &&
+    coursesView.includes("{row.counts.dismissedStudents}</dd>") &&
+    coursesOverview.includes("activeStudents: studentStats.active") &&
+    coursesOverview.includes("dismissedStudents: studentStats.dismissed") &&
+    read("src/components/teacher-pro/courses.css").includes("grid-template-columns: repeat(4, minmax(0, 1fr));"),
+  "بطاقة الدورة تعرض النشطين والمفصولين منفصلين من أرقام الخادم نفسها",
+);
+
 if (process.exitCode) {
   console.error("\nفشل اختبار سلامة تبويبة الدورات. راجع الرسائل أعلاه.");
   process.exit(process.exitCode);
