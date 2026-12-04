@@ -11,8 +11,8 @@ const BUTTON =
 
 /**
  * «إلغاء ربط التليگرام»: frees the student from the Telegram account the exam
- * bot knows them by, so they can link again. Only the admin and the
- * supervisors see it, and only for a linked student. The server refuses while
+ * bot knows them by, so they can link again. Only the admin, the supervisors
+ * and a role granted «إلغاء ربط تليگرام» see it, and only for a linked student. The server refuses while
  * the student has an exam open in the bot.
  */
 export function TelegramUnlinkButton({ student, onUnlinked }: {
@@ -26,7 +26,7 @@ export function TelegramUnlinkButton({ student, onUnlinked }: {
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const telegram = String(student.telegram || "").trim();
 
-  if (!getStudentRegistryCapabilities(currentUser()).isAdmin) return null;
+  if (!getStudentRegistryCapabilities(currentUser()).canUnlinkTelegram) return null;
   if (!telegram) {
     // Keep the outcome on screen after the refreshed profile drops the link.
     return result ? <p role="status" className="rounded-xl border bg-muted/40 px-3 py-2 text-xs font-bold">{result.text}</p> : null;
