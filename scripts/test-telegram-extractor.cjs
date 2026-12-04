@@ -243,9 +243,53 @@ assert(/onPaste=\{[\s\S]*?looksLikeRegistrationText\(pasted\)[\s\S]*?telegram\.e
 // toast.error always reads «تعذر الحفظ», so the extractor's guidance must not use it.
 const extractDialog = fs.readFileSync(path.join(root, "src/components/teacher-pro/telegram-extract-dialog.tsx"), "utf8");
 assert.deepEqual([...extractDialog.matchAll(/toast\.error\("([^"]+)"/g)].map((match) => match[1]),
-  ["ما انحفظت الإعدادات بهذا المتصفح."], "only a real save failure is shown as «تعذر الحفظ»");
-// The server's links win: a stale copy in one browser can't give another course or study type.
-assert(extractDialog.includes("links: { ...local.links, ...server }"), "server links beat this browser's");
-assert(/if \(!config\.course \|\| id in server\) continue;/.test(extractDialog), "server links are never saved over in a browser");
+  ["ما انحفظت الروابط", "ما انحفظت الإعدادات بهذا المتصفح."], "only a real save failure is shown as «تعذر الحفظ»");
+// The shared list wins: a stale copy in one browser can't give another course or study type.
+assert(extractDialog.includes("links: { ...local.links, ...shared.links }"), "shared links beat this browser's");
+assert(/if \(!course \|\| id in shared\.links\) continue;/.test(extractDialog), "shared links are never saved over in a browser");
+
+// «روابط الكروبات»: one list on the server, edited by «إدارة روابط الكروبات», each link checked against the courses.
+{
+  const links = load("src/lib/telegram-extractor/group-links.ts");
+  const courses = [{ id: "c1", name: "الدورة الشتوية الثالثة" }, { id: "c2", name: "الدورة الصيفية" }];
+  const row = (patch) => ({ link: "https://t.me/+WinterLink1", course: "الدورة الشتوية الثالثة", program: "منهج كامل", term: "", studyType: "مدمج", baghdadRegion: "", ...patch });
+  const ok = links.readGroupLinksInput([row(), row({ link: "", course: "الدورة الصيفية", studyType: "إلكتروني" })], courses);
+  assert.deepEqual(ok.links, [
+    { id: "WinterLink1", courseId: "c1", program: "منهج كامل", term: "", studyType: "مدمج", baghdadRegion: "" },
+    { id: "", courseId: "c2", program: "منهج كامل", term: "", studyType: "إلكتروني", baghdadRegion: "" },
+  ], "a full t.me link is cut to its code, the course is kept by id, and «بدون رابط» is a link too");
+  assert.match(links.readGroupLinksInput([row({ course: "دورة محذوفة" })], courses).error, /مو موجودة/, "a link to a missing course is refused");
+  assert.match(links.readGroupLinksInput([row({ course: "" })], courses).error, /اختر الدورة/);
+  assert.match(links.readGroupLinksInput([row(), row({ link: "t.me/+WinterLink1" })], courses).error, /مكرر/, "the same link twice is refused");
+  assert.match(links.readGroupLinksInput([row({ link: "bad link!" })], courses).error, /حروف إنكليزية/);
+  assert.match(links.readGroupLinksInput([row({ program: "كورسات" })], courses).error, /الكورس المطلوب/);
+  assert.equal(links.readGroupLinksInput([row({ program: "كورسات", term: "الكورس الثاني" })], courses).links[0].term, "الكورس الثاني");
+  assert.equal(links.readGroupLinksInput([row({ term: "الكورس الثاني" })], courses).links[0].term, "", "a term only with كورسات");
+  assert.match(links.readGroupLinksInput([row({ studyType: "حضوري" })], courses).error, /نظام الدراسة/);
+  assert.deepEqual(links.readGroupLinksInput([], courses).links, [], "the list may be emptied");
+  assert.match(links.readGroupLinksInput("x", courses).error, /غير صحيحة/);
+
+  assert(linksRoute.includes("requirePermissionPrincipal(req, GROUP_LINKS_MANAGE_PERMISSION)"), "only «إدارة روابط الكروبات» saves the list");
+  assert.equal(links.GROUP_LINKS_MANAGE_PERMISSION, "students.telegram-links.manage");
+  assert(linksRoute.includes('if (!expectedRevision) return validationError(') &&
+    linksRoute.includes("if ((await currentRevision(tx)) !== expectedRevision) return false;") &&
+    linksRoute.includes('isolationLevel: "Serializable"'), "a stale window or a replayed save never overwrites a newer list");
+  assert(linksRoute.includes("if (saved.length) {") && linksRoute.includes("envLinks()"), "the server setting is used only until the list is saved once");
+  assert(linksRoute.includes("if (!row.course) continue;"), "a link whose course was deleted is asked for again, never used");
+  assert(linksRoute.includes('"تعديل روابط الكروبات"'), "every save is in the logs");
+  const catalog = fs.readFileSync(path.join(root, "src/lib/permission-catalog.ts"), "utf8");
+  assert(catalog.includes('id: "students.telegram-links.manage"'), "the permission is in the catalog");
+  const migration = fs.readFileSync(path.join(root, "prisma/migrations/20261204120000_telegram_group_links/migration.sql"), "utf8");
+  assert(/CREATE TABLE IF NOT EXISTS "TelegramGroupLink"/.test(migration) && !/ALTER TABLE|DROP|FOREIGN KEY|REFERENCES/.test(migration),
+    "a new table only, with no foreign key to block a course delete");
+  const policy = JSON.parse(fs.readFileSync(path.join(root, "prisma/deployment-migration-policy.json"), "utf8"));
+  const sum = require("node:crypto").createHash("sha256").update(fs.readFileSync(path.join(root, "prisma/migrations/20261204120000_telegram_group_links/migration.sql"))).digest("hex");
+  assert.deepEqual(policy["20261204120000_telegram_group_links"], { kind: "expand", checksum: sum });
+  assert(extractDialog.includes("if (shared.canManage) {") && extractDialog.includes("saveShared([...kept, ...pendingLinks], shared.revision)"),
+    "a new link set up by a manager goes to the shared list");
+  assert(extractDialog.includes("function LinkCheck(") && extractDialog.includes("✗ الدورة المربوطة بهذا الرابط انحذفت"), "each link shows its check");
+  const api = fs.readFileSync(path.join(root, "src/lib/api.ts"), "utf8");
+  assert(api.includes('apiPut("telegram-extractor/links", { links, expectedRevision })'));
+}
 
 console.log("PASS: Telegram registration messages become bulk-add rows, as in «مستخرج الطلاب»");

@@ -11,15 +11,27 @@ import {
   type ExtractorSettings,
 } from "@/lib/telegram-extractor";
 import { loadExtractorSettings, saveExtractorSettings } from "@/lib/telegram-extractor/storage";
-import { telegramExtractorApi } from "@/lib/api";
+import { telegramExtractorApi, type TelegramGroupLinksResponse } from "@/lib/api";
+import { cleanGroupLinkId } from "@/lib/telegram-extractor/group-links";
 import { toast } from "@/lib/user-toast";
 
-type LinkDraft = ExtractorLink & { link: string };
+type LinkDraft = ExtractorLink & {
+  link: string;
+  /** The saved link points at a course that no longer exists. */
+  courseMissing?: boolean;
+  /** «آخر تعديل» of a saved link. */
+  updatedByName?: string;
+  /** Kept only in this browser (from before the shared list). */
+  localOnly?: boolean;
+};
 type SettingsDraft = {
   adminSender: string; status: string; chances: string; grace: string; aliases: string;
+  /** Editable links: the shared list for «إدارة روابط الكروبات», this browser's for everyone else. */
   links: LinkDraft[];
-  /** Links set on the server: shown as they are, never changed from a browser. */
+  /** The shared list, read-only for staff without «إدارة روابط الكروبات». */
   serverLinks: LinkDraft[];
+  canManage: boolean;
+  revision: string;
 };
 type Extracted = { text: string; count: number; notes: string[] };
 
@@ -27,7 +39,21 @@ const emptyLink = (link: string, course = ""): LinkDraft => ({
   link, course, program: "منهج كامل", term: "", studyType: "مدمج", baghdadRegion: "",
 });
 const linkLabel = (link: string) => (link ? `t.me/+${link}` : "طلاب بدون رابط كروب");
-const cleanLinkId = (value: string) => value.trim().replace(/^https?:\/\//, "").replace(/^t\.me\/\+/, "").replace(/^[/ ]+|[/ ]+$/g, "");
+const cleanLinkId = cleanGroupLinkId;
+const NO_LINKS: TelegramGroupLinksResponse = { links: {}, rows: [], revision: "", canManage: false };
+const toDraft = (row: TelegramGroupLinksResponse["rows"][number]): LinkDraft => ({
+  link: row.link,
+  course: row.course ?? "",
+  program: row.program,
+  term: row.term,
+  studyType: row.studyType,
+  baghdadRegion: row.baghdadRegion,
+  courseMissing: !row.course,
+  updatedByName: row.updatedByName,
+});
+const toPayload = ({ link, course, program, term, studyType, baghdadRegion }: LinkDraft) => ({
+  link: cleanLinkId(link), course, program, term, studyType, baghdadRegion,
+});
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -54,7 +80,12 @@ function LinkFields({
   return (
     <fieldset className="tp-tgx__link-fields" disabled={locked}>
       <Field label="اسم الدورة">
-        <select className="tp-tgx__control" value={draft.course} onChange={(event) => set({ course: event.target.value })}>
+        <select
+          className="tp-tgx__control"
+          value={draft.course}
+          aria-invalid={!draft.course || undefined}
+          onChange={(event) => set({ course: event.target.value, courseMissing: false })}
+        >
           <option value="">اختر الدورة</option>
           {names.map((name) => <option key={name} value={name}>{name}</option>)}
         </select>
@@ -90,6 +121,22 @@ function LinkFields({
   );
 }
 
+/** The check on every link: does it point at a course that exists now? */
+function LinkCheck({ draft, courseNames }: { draft: LinkDraft; courseNames: string[] }) {
+  const ok = Boolean(draft.course) && courseNames.includes(draft.course);
+  const text = ok
+    ? `✓ يدخل الطلاب على «${draft.course}»`
+    : draft.courseMissing
+      ? "✗ الدورة المربوطة بهذا الرابط انحذفت. اختر الدورة الصحيحة."
+      : "✗ اختر الدورة.";
+  return (
+    <p className="tp-tgx__link-check" data-tone={ok ? "success" : "danger"} role={ok ? undefined : "alert"}>
+      {text}
+      {draft.localOnly ? " · محفوظ بهذا المتصفح بس" : draft.updatedByName ? ` · آخر تعديل: ${draft.updatedByName}` : ""}
+    </p>
+  );
+}
+
 /**
  * «استخراج من رسائل التليگرام» inside «إضافة طلاب جماعية»: registration chats
  * pasted into the bulk add box become its rows (as the desktop «مستخرج الطلاب»
@@ -109,17 +156,37 @@ export function useTelegramExtractor({
   const [pendingLinks, setPendingLinks] = useState<LinkDraft[]>([]);
   const [settingsDraft, setSettingsDraft] = useState<SettingsDraft | null>(null);
   const waiting = useRef("");
-  /** Links kept on the server. They win over this browser's, which only add links the server doesn't know. */
-  const serverLinks = useRef<Promise<ExtractorSettings["links"]> | null>(null);
+  /** The shared list. It wins over this browser's links, which only add links it doesn't know. */
+  const serverLinks = useRef<Promise<TelegramGroupLinksResponse> | null>(null);
+  const loadServerLinks = () => {
+    serverLinks.current = telegramExtractorApi.links().then((data) => data ?? NO_LINKS);
+    return serverLinks.current;
+  };
 
   useEffect(() => {
-    serverLinks.current = telegramExtractorApi.links().then((data) => data?.links ?? {});
+    void loadServerLinks();
   }, []);
+
+  const server = async () => (await (serverLinks.current ?? loadServerLinks())) ?? NO_LINKS;
 
   const currentSettings = async (): Promise<ExtractorSettings> => {
     const local = loadExtractorSettings();
-    const server = (await serverLinks.current) ?? {};
-    return { ...local, links: { ...local.links, ...server } };
+    const shared = await server();
+    return { ...local, links: { ...local.links, ...shared.links } };
+  };
+
+  /** Saves the shared list; on success this browser's own copies of those links are dropped. */
+  const saveShared = async (links: LinkDraft[], revision: string): Promise<boolean> => {
+    const response = await telegramExtractorApi.saveLinks(links.map(toPayload), revision);
+    if (!response.ok) {
+      toast.error("ما انحفظت الروابط", { description: response.error });
+      if (response.status === 409) void loadServerLinks();
+      return false;
+    }
+    serverLinks.current = Promise.resolve((response.data as TelegramGroupLinksResponse | undefined) ?? NO_LINKS);
+    const local = loadExtractorSettings();
+    if (Object.keys(local.links).length) store({ ...local, links: {} });
+    return true;
   };
 
   const store = (next: ExtractorSettings) => {
@@ -156,38 +223,64 @@ export function useTelegramExtractor({
       toast.warning("اختر الدورة لكل رابط.");
       return;
     }
-    const local = loadExtractorSettings();
-    for (const { link, ...config } of pendingLinks) local.links[link] = config;
-    store(local);
+    const shared = await server();
+    if (shared.canManage) {
+      // Added to the shared list, for every employee. A link whose course was deleted is replaced.
+      const pending = new Set(pendingLinks.map((draft) => draft.link));
+      const kept = shared.rows.filter((row) => !pending.has(row.link)).map(toDraft);
+      if (!(await saveShared([...kept, ...pendingLinks], shared.revision))) return;
+    } else {
+      const local = loadExtractorSettings();
+      for (const { link, course, program, term, studyType, baghdadRegion } of pendingLinks) {
+        local.links[link] = { course, program, term, studyType, baghdadRegion };
+      }
+      store(local);
+    }
     setPendingLinks([]);
     setView(null);
     await extract(waiting.current);
   };
 
   const openSettings = async () => {
-    const settings = await currentSettings();
-    const server = (await serverLinks.current) ?? {};
-    const drafts = Object.entries(settings.links).map(([link, config]) => ({ link, ...config }));
+    // Fresh each time: another employee may have changed the list.
+    const shared = await loadServerLinks();
+    const local = loadExtractorSettings();
+    const sharedIds = new Set(shared.rows.map((row) => row.link));
+    const localDrafts = Object.entries(local.links)
+      .filter(([link]) => !sharedIds.has(link))
+      .map(([link, config]): LinkDraft => ({ link, ...config, localOnly: true }));
+    const sharedDrafts = shared.rows.map(toDraft);
     setSettingsDraft({
-      adminSender: settings.adminSender,
-      status: settings.status,
-      chances: settings.chances,
-      grace: settings.grace,
-      aliases: Object.entries(settings.governorateAliases).map(([alias, name]) => `${alias} = ${name}`).join("\n"),
-      links: drafts.filter((draft) => !(draft.link in server)),
-      serverLinks: drafts.filter((draft) => draft.link in server),
+      adminSender: local.adminSender,
+      status: local.status,
+      chances: local.chances,
+      grace: local.grace,
+      aliases: Object.entries(local.governorateAliases).map(([alias, name]) => `${alias} = ${name}`).join("\n"),
+      // A manager edits the shared list; this browser's own links join it on save.
+      links: shared.canManage ? [...sharedDrafts, ...localDrafts] : localDrafts,
+      serverLinks: shared.canManage ? [] : sharedDrafts,
+      canManage: shared.canManage,
+      revision: shared.revision,
     });
     setView("settings");
   };
 
   const saveSettings = async () => {
     if (!settingsDraft) return;
-    const server = (await serverLinks.current) ?? {};
     const links: ExtractorSettings["links"] = {};
-    for (const { link, ...config } of settingsDraft.links) {
-      const id = cleanLinkId(link);
-      if (!config.course || id in server) continue; // the server keeps those
-      links[id] = config;
+    if (settingsDraft.canManage) {
+      if (settingsDraft.links.some((draft) => !draft.course)) {
+        toast.warning("كل رابط لازم تختار إله دورة موجودة.");
+        return;
+      }
+      if (!(await saveShared(settingsDraft.links, settingsDraft.revision))) return;
+    } else {
+      const shared = await server();
+      for (const { link, course, program, term, studyType, baghdadRegion } of settingsDraft.links) {
+        const id = cleanLinkId(link);
+        if (!course || id in shared.links) continue; // the shared list keeps those
+        links[id] = { course, program, term, studyType, baghdadRegion };
+      }
     }
     const aliases: Record<string, string> = {};
     for (const line of settingsDraft.aliases.split(/\r?\n/)) {
@@ -275,10 +368,15 @@ export function useTelegramExtractor({
                   <Plus className="size-4" />إضافة رابط
                 </Button>
               </div>
+              <p className="tp-modal__muted">
+                {settingsDraft.canManage
+                  ? "قائمة وحدة لكل الموظفين. كل رابط لازم يأشر على دورة موجودة."
+                  : "الروابط المشتركة تتعدل من عند صاحب صلاحية «إدارة روابط الكروبات». الي تضيفها هنا تنحفظ بهذا المتصفح بس."}
+              </p>
               {settingsDraft.serverLinks.map((draft) => (
                 <div key={draft.link} className="tp-modal__panel tp-tgx__link">
                   <p className="tp-tgx__link-id" dir="ltr">{linkLabel(draft.link)}</p>
-                  <p className="tp-modal__muted">ثابت للكل من إعدادات الموقع.</p>
+                  <LinkCheck draft={draft} courseNames={courseNames} />
                   <LinkFields draft={draft} courseNames={courseNames} onChange={() => undefined} locked />
                 </div>
               ))}
@@ -292,6 +390,7 @@ export function useTelegramExtractor({
                       <Trash2 className="size-4" />
                     </Button>
                   </div>
+                  <LinkCheck draft={draft} courseNames={courseNames} />
                   <LinkFields draft={draft} courseNames={courseNames} onChange={(next) => editLink(index, next)} />
                 </div>
               ))}

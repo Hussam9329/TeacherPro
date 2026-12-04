@@ -25,6 +25,7 @@
 fieldset.tp-tgx__link-fields { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
 .tp-tgx__link { display: grid; gap: 0.75rem; }
 .tp-tgx__link-id { margin: 0; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.8rem; font-weight: 650; text-align: start; overflow-wrap: anywhere; }
+.tp-tgx__link-check { margin: 0; padding: 0.35rem 0.6rem; border: 1px solid var(--tone-line); border-radius: 0.6rem; background: var(--tone-tint); color: var(--tone-ink); font-size: 0.8rem; font-weight: 700; overflow-wrap: anywhere; }
 .tp-tgx__link-head { display: flex; align-items: end; gap: 0.5rem; }
 .tp-tgx__link-head > .tp-modal__field { flex: 1; }
 
