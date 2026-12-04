@@ -330,6 +330,11 @@ export function oversees(principal: AuthPrincipal): boolean {
   return hasPermission(principal, "system.oversight");
 }
 
+/** «إلغاء ربط تليگرام»: the supervisors, or a role granted just this button. */
+export function canUnlinkTelegram(principal: AuthPrincipal): boolean {
+  return oversees(principal) || hasPermission(principal, "students.telegram.unlink");
+}
+
 export async function requireAnyPermissionPrincipal(
   req: NextRequest,
   permissions: string[],

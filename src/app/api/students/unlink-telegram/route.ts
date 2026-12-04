@@ -2,7 +2,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
-import { oversees, requirePermissionPrincipal } from "@/lib/server-auth";
+import { canUnlinkTelegram, requirePermissionPrincipal } from "@/lib/server-auth";
 import { routeErrorResponse, validationError } from "@/lib/route-helpers";
 import { ARCHIVED_STUDENT_LOCKED_MESSAGE } from "@/lib/archived-student-guard";
 import { ARCHIVED_STUDENT_STATUS } from "@/lib/student-delete-impact";
@@ -30,8 +30,8 @@ class TelegramUnlinkError extends Error {
 export async function POST(req: NextRequest) {
   const principal = await requirePermissionPrincipal(req, "students.edit");
   if (principal instanceof NextResponse) return principal;
-  if (!oversees(principal)) {
-    return validationError("إلغاء ربط تليگرام متاح لمدير النظام والمشرفين فقط.", 403);
+  if (!canUnlinkTelegram(principal)) {
+    return validationError("إلغاء ربط تليگرام متاح لمدير النظام والمشرفين ومن عنده صلاحية «إلغاء ربط تليگرام».", 403);
   }
 
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;

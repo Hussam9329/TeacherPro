@@ -61,9 +61,12 @@ test("pages saved before the exam closed block until the bot delivers them", () 
   assert.equal(hasOpen({ paused_drafts: { e2: { exam_pages: [{ order: 1 }] } } }, { e2: closed }), true);
 });
 
-test("the route allows only the admin and supervisors and checks the bot first", () => {
+test("the route allows the admin, supervisors and «إلغاء ربط تليگرام», and checks the bot first", () => {
   const route = read("src/app/api/students/unlink-telegram/route.ts");
-  assert.ok(route.includes("if (!oversees(principal))"));
+  assert.ok(route.includes('requirePermissionPrincipal(req, "students.edit")'));
+  assert.ok(route.includes("if (!canUnlinkTelegram(principal))"));
+  assert.ok(read("src/lib/server-auth.ts").includes('return oversees(principal) || hasPermission(principal, "students.telegram.unlink");'));
+  assert.ok(read("src/lib/permission-catalog.ts").includes('id: "students.telegram.unlink"'));
   assert.ok(route.indexOf("hasOpenBotExam(expectedTelegram)") < route.indexOf("withSerializableTransaction("));
   assert.ok(route.includes("currentTelegram !== expectedTelegram"));
   assert.ok(route.includes("data: { telegram: null, telegramKey: null }"), "clears the id and its key only");
@@ -88,7 +91,8 @@ test("the button sits on the student card itself and is never replayed", () => {
   assert.ok(!read("src/components/teacher-pro/student-profile-dialog.tsx").includes("TelegramUnlinkButton"));
   assert.ok(read("src/components/teacher-pro/student-registry.tsx").includes("[field]: value ?? \"\""), "the card drops the link at once");
   const button = read("src/components/teacher-pro/telegram-unlink-button.tsx");
-  assert.ok(button.includes("getStudentRegistryCapabilities(currentUser()).isAdmin"));
+  assert.ok(button.includes("getStudentRegistryCapabilities(currentUser()).canUnlinkTelegram"));
+  assert.ok(read("src/components/teacher-pro/student-registry-helpers.ts").includes('canUnlinkTelegram: isAdmin || permissions.has("students.telegram.unlink")'));
   assert.ok(button.includes("studentApi.unlinkTelegram(student.id, telegram)"));
   assert.ok(read("src/lib/api.ts").includes('apiPost("students/unlink-telegram"'));
   assert.ok(!read("src/lib/mutation-replay-policy.ts").includes("unlink-telegram"));

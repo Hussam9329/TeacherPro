@@ -45,6 +45,7 @@ export function getStudentRegistryCapabilities(user?: {
     canAddStudents: isAdmin || permissions.has("students.add"),
     canEditStudents: isAdmin || permissions.has("students.edit"),
     canArchiveStudents: isAdmin || permissions.has("students.delete"),
+    canUnlinkTelegram: isAdmin || permissions.has("students.telegram.unlink"),
   };
 }
 

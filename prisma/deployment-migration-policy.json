@@ -361,5 +361,9 @@
   "20261122120000_mirmaz_corrected_at": {
     "kind": "expand",
     "checksum": "12cbc28de169c9f11ddf5781f6da72dc3bfda3037b9f57bcdf498ea043b23f17"
+  },
+  "20261204120000_telegram_group_links": {
+    "kind": "expand",
+    "checksum": "ad34aa1f8de23d2aced26c56af78509aac6eac1e64f23566f0c434bd502f070d"
   }
 }

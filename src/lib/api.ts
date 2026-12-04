@@ -1,5 +1,6 @@
 import type { StoryAuditFacts } from "@/lib/student-story-audit";
 import type { ExtractorLink } from "@/lib/telegram-extractor/config";
+import type { GroupLinkRow } from "@/lib/telegram-extractor/group-links";
 import type { AcademicBonusTrace, AcademicStaleRecord } from "@/lib/academic-types";
 import type { TextShortcut, TextShortcutInput } from "@/lib/text-shortcuts";
 import type { BulkDuplicateMatch } from "@/lib/bulk-duplicate-match";
@@ -1532,10 +1533,19 @@ export interface StudentBulkPreviewResponse {
   source: "database";
 }
 
-/** Group links «استخراج من رسائل التليگرام» already knows (kept on the server, not in the code). */
+/** «روابط الكروبات» of «استخراج من رسائل التليگرام»: one list on the server for all staff. */
+export type TelegramGroupLinksResponse = {
+  links: Record<string, ExtractorLink>;
+  rows: GroupLinkRow[];
+  /** Sent back on save: a list changed since is never overwritten. */
+  revision: string;
+  canManage: boolean;
+};
 export const telegramExtractorApi = {
-  links: () =>
-    apiGet<{ links: Record<string, ExtractorLink> }>("telegram-extractor/links"),
+  links: () => apiGet<TelegramGroupLinksResponse>("telegram-extractor/links"),
+  /** `data` is a TelegramGroupLinksResponse on success. */
+  saveLinks: (links: Array<ExtractorLink & { link: string }>, expectedRevision: string) =>
+    apiPut("telegram-extractor/links", { links, expectedRevision }),
 };
 
 export const studentRegisterApi = {

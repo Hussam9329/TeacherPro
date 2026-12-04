@@ -153,6 +153,20 @@ export const PERMISSION_CATALOG: PermissionEntry[] = [
     level: "delete",
     description: "حذف طالب من النظام",
   },
+  {
+    id: "students.telegram-links.manage",
+    label: "إدارة روابط الكروبات",
+    category: "الطلاب",
+    level: "manage",
+    description: "تعديل وإضافة وحذف روابط كروبات التليگرام ودورة كل رابط بإعدادات «استخراج من رسائل التليگرام». القائمة وحدة لكل الموظفين.",
+  },
+  {
+    id: "students.telegram.unlink",
+    label: "إلغاء ربط تليگرام",
+    category: "الطلاب",
+    level: "write",
+    description: "زر «إلغاء ربط التليگرام» على بطاقة الطالب، بدون تعديل حساب التليگرام نفسه. المشرفين عندهم أصلاً من «إشراف كامل».",
+  },
   // فترات السماح
   {
     id: "grace-periods.view",

@@ -321,6 +321,24 @@ model CallDailyTarget {
 
 /// «اختصارات»: a ready text (كليشة) the admin and the supervisors copy with
 /// one click, e.g. «شرح الآلية». Shared by all of them, in their order.
+/// «روابط الكروبات» of «استخراج من رسائل التليگرام»: which course (and how)
+/// a student who joined a Telegram group is registered in. One list for all
+/// staff, edited from the extractor's settings. `id` is the invite code after
+/// «t.me/+», or "" for students who came without a group link. No foreign key:
+/// a deleted course shows on the link as one to fix, it never blocks the delete.
+model TelegramGroupLink {
+  id            String   @id
+  courseId      String
+  program       String   @default("منهج كامل")
+  term          String   @default("")
+  studyType     String   @default("مدمج")
+  baghdadRegion String   @default("")
+  updatedById   String?
+  updatedByName String   @default("")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @default(now()) @updatedAt
+}
+
 model TextShortcut {
   id            String   @id @default(cuid())
   label         String
