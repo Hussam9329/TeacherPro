@@ -122,11 +122,11 @@ for (const file of ["src/lib/academic-engine.ts", "src/lib/grade-classification.
   check(/isExamInStudentGracePeriod|findExamGracePeriod/.test(read(file)), `${file} يستخدم محرك السماح الجديد`);
 }
 
-// 6. Single management entry point, next to «اغلاق الكودات».
+// 6. Single management entry point, next to «إغلاق الكودات».
 const dashboard = read("src/components/teacher-pro/dashboard.tsx");
-const closeCodes = dashboard.indexOf("اغلاق الكودات");
+const closeCodes = dashboard.indexOf("إغلاق الكودات");
 const manageGrace = dashboard.search(/tp-dashboard__shortcut-label">\s*إدارة فترة السماح/);
-check(closeCodes > 0 && manageGrace > closeCodes, "زر «إدارة فترة السماح» بجانب «اغلاق الكودات» في لوحة التحكم");
+check(closeCodes > 0 && manageGrace > closeCodes, "زر «إدارة فترة السماح» بجانب «إغلاق الكودات» في لوحة التحكم");
 check(exists("src/components/teacher-pro/grace-periods-dialog.tsx"), "نافذة إدارة فترة السماح موجودة");
 const dialogImporters = filesMatching(/grace-periods-dialog["']/);
 check(
@@ -167,9 +167,9 @@ check(
 const listRoute = read("src/app/api/grace-periods/list/route.ts");
 const dialog = read("src/components/teacher-pro/grace-periods-dialog.tsx");
 check(
-  ["فترات السماح (الكل)", "فترات السماح (المستمرة)", "فترات السماح (المنتهية)"].every((label) => engineSource.includes(label)) &&
+  ["label: \"الكل\"", "label: \"المستمرة\"", "label: \"المنتهية\""].every((label) => engineSource.includes(label)) &&
     dialog.includes("GRACE_PERIOD_LIST_FILTERS.map"),
-  "فلترة ذكية: فترات السماح (الكل) / (المستمرة) / (المنتهية)",
+  "فلترة ذكية: الكل / المستمرة / المنتهية",
 );
 check(
   /cancelledAt:\s*null/.test(listRoute) &&

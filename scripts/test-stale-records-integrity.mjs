@@ -1,4 +1,4 @@
-// «فحص الحسابات»: a saved record that differs from the calculation (a result
+// «فحص فرص الطلاب»: a saved record that differs from the calculation (a result
 // written to the database outside the app, or an input changed without a
 // recalculation) is found, shown, and healed through the ordinary path.
 import assert from "node:assert/strict";
@@ -49,7 +49,7 @@ check("the nightly maintenance heals stale records within its time budget and re
   assert.match(cron, /isAuthorizedCron\(req\)/);
 });
 
-check("«فحص الحسابات» is on the opportunities page, for maintenance staff only", () => {
+check("«فحص فرص الطلاب» is on the opportunities page, for maintenance staff only", () => {
   assert.match(page, /<StaleRecordsDialog courseName=\{courseName\}/);
   assert.match(dialog, /permissions\?\.includes\("system\.maintenance"\)/);
   assert.match(dialog, /if \(!allowed\) return null;/);

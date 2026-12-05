@@ -73,7 +73,7 @@ assert.ok(dialog.includes("withinBaghdadRange(mirmazGradeMoment(hold), range)") 
 assert.equal((dialog.match(/baghdadDateKey\(mirmazGradeMoment\(row\)\)/g) || []).length, 2, "the days follow the same moment as «من / إلى»");
 assert.ok(dialog.includes("{correctedText(hold)}وصلت") && dialog.includes("{row.correctedAt && <span>{correctedText(row, \"\")}</span>}"));
 assert.ok(dialog.includes("for (const group of rangedGroups) {") && dialog.includes("const groups = rangedGroups.flatMap("));
-assert.equal((dialog.match(/type="datetime-local"/g) || []).length, 2, "«من» و«إلى»");
+assert.equal((dialog.match(/<DateTimeInput /g) || []).length, 2, "«من» و«إلى»");
 assert.ok(dialog.includes('setRange({ from: "", to: "" });'), "closing the window clears the range");
 
 console.log("PASS: مرماز برو shows the arrival minute on Baghdad's clock and «وصلت من / إلى» filters by it");

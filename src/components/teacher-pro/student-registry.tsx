@@ -33,6 +33,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/lib/user-toast";
 import {
+  formatAppNumber,
   getPhoneValidationError,
   sanitizePhoneInput,
   toLatinDigits,
@@ -70,6 +71,7 @@ import {
   type RegistryIssueFilter,
 } from "./student-registry-results";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { usePhoneWidth } from "@/hooks/use-phone-width";
 import { ExportDialog, type ExportFetchContext } from "./export-dialog";
 import { collectStudentExportPages } from "@/lib/student-export-pagination";
 import {
@@ -152,7 +154,8 @@ export function StudentRegistryView() {
   const registeredFrom = registrationDays?.from || "";
   const registeredTo = registrationDays?.to || "";
   const [viewMode, setViewMode] = useState<RegistryViewMode>("cards");
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(24);
+  const phoneWidth = usePhoneWidth();
   const [page, setPage] = useState(1);
   const [hydratedRegistryStorageKey, setHydratedRegistryStorageKey] =
     useState("");
@@ -233,7 +236,7 @@ export function StudentRegistryView() {
     setFilterRegistryIssue("");
     setFilterRegistration(EMPTY_REGISTRATION_FILTER);
     setViewMode("cards");
-    setPageSize(10);
+    setPageSize(24);
     setPage(1);
     try {
       const raw = window.localStorage.getItem(registryStateStorageKey);
@@ -264,7 +267,7 @@ export function StudentRegistryView() {
       );
       setFilterRegistration(readRegistrationFilter(saved.registration));
       setViewMode(saved.viewMode === "table" ? "table" : "cards");
-      setPageSize([10, 50, 100].includes(savedPageSize) ? savedPageSize : 10);
+      setPageSize([24, 50, 100].includes(savedPageSize) ? savedPageSize : 24);
       setPage(Number.isInteger(savedPage) && savedPage > 0 ? savedPage : 1);
     } catch {
       try {
@@ -1304,7 +1307,7 @@ export function StudentRegistryView() {
       [
         Boolean(form.courseId),
         editFilteredCourses.length === 0
-          ? "ماكو دورات مسجلة"
+          ? "لا توجد دورات مسجلة"
           : "يرجى اختيار اسم الدورة",
       ],
       [Boolean(form.createdAt), "تاريخ إضافة الطالب مطلوب"],
@@ -1890,7 +1893,7 @@ export function StudentRegistryView() {
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="ابحث بالاسم أو الكود أو التليگرام أو الهاتف"
+            placeholder={phoneWidth ? "ابحث بالاسم أو الكود…" : "ابحث بالاسم أو الكود أو التليگرام أو الهاتف"}
           />
         }
         actions={
@@ -1995,7 +1998,7 @@ export function StudentRegistryView() {
             "جاري التحميل…"
           ) : (
             <>
-              المعروض <b>{paged.length}</b> من <b>{filteredTotalCount}</b>
+              المعروض <b>{paged.length}</b> من <b>{formatAppNumber(filteredTotalCount)}</b>
               {registryServerUnavailable ? " (نسخة محلية)" : ""}
               {!registryStatsPending && !studentStatsError && (noActiveChapterStudentsTotal ?? 0) > 0 ? (
                 <>
@@ -2121,7 +2124,7 @@ export function StudentRegistryView() {
                   description={
                     canAddStudents
                       ? "ابدأ بإضافة أول طالب، وبعدها ستظهر البطاقات والفلاتر والإحصائيات هنا تلقائياً."
-                      : "ماكو سجلات طلاب متاحة للعرض حالياً."
+                      : "لا توجد سجلات طلاب متاحة للعرض حالياً."
                   }
                   action={
                     canAddStudents ? (
@@ -2138,7 +2141,7 @@ export function StudentRegistryView() {
               ) : filteredTotalCount === 0 ? (
                 <EmptyState
                   icon={SearchX}
-                  title="ماكو نتائج مطابقة"
+                  title="لا توجد نتائج مطابقة"
                   description="الفلاتر تعمل معاً؛ غيّر شروط البحث أو امسح الفلاتر لعرض كل الطلاب."
                   action={
                     <Button
@@ -2188,7 +2191,7 @@ export function StudentRegistryView() {
                 onPageChange={setPage}
                 scrollTarget={registryResultsRef}
                 label="صفحات سجل الطلاب"
-                summary={<>صفحة <b>{page}</b> من <b>{totalPages}</b> · المعروض في الصفحة: <b>{paged.length}</b></>}
+                shown={paged.length}
               />
       </div>
 

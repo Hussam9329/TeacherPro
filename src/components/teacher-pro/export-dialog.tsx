@@ -1436,7 +1436,7 @@ export function ExportDialog<T = Record<string, unknown>>({
 
   const ensureExportable = (exportRows: T[]) => {
     if (exportRows.length === 0) {
-      toast.error("ماكو بيانات للتصدير");
+      toast.error("لا توجد بيانات للتصدير");
       return false;
     }
     if (selectedColumns.length === 0) {
@@ -1810,7 +1810,7 @@ export function ExportDialog<T = Record<string, unknown>>({
                       </span>
                     </label>
                   ))}
-                  {visibleHtmlReportExams.length === 0 && <p className="p-3 text-sm text-muted-foreground">{htmlReportExams.length ? "ماكو امتحانات مطابقة للبحث." : "ماكو امتحانات ضمن نطاق هذا التقرير."}</p>}
+                  {visibleHtmlReportExams.length === 0 && <p className="p-3 text-sm text-muted-foreground">{htmlReportExams.length ? "لا توجد امتحانات مطابقة للبحث." : "لا توجد امتحانات ضمن نطاق هذا التقرير."}</p>}
                 </div>
                 {selectedHtmlExamIds.length === 0 && <p className="text-sm text-muted-foreground">سيحتوي التقرير على الطلاب وفرصهم فقط، دون عرض امتحانات.</p>}
               </> : !exporting ? <div role="alert" className="space-y-3 rounded-xl border p-3 text-sm">

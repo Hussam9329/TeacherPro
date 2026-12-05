@@ -146,7 +146,7 @@ export function BulkDuplicateTransferDialog({
             </Label>
           </RadioGroup>
         ) : (
-          <p className="text-sm leading-7">نفس الدورة ونفس بيانات الدراسة؛ ماكو شي يتحول. تگدر تشيل السطر من الإضافة.</p>
+          <p className="text-sm leading-7">نفس الدورة ونفس بيانات الدراسة؛ لا يوجد ما يتحوّل. تگدر تشيل السطر من الإضافة.</p>
         )}
 
         <AlertDialogFooter>

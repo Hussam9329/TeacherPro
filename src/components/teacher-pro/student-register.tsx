@@ -27,6 +27,7 @@ import {
 
 import { toast } from "@/lib/user-toast";
 import {
+  arabicCount,
   getPhoneValidationError,
   sanitizePhoneInput,
   toLatinDigits,
@@ -58,6 +59,7 @@ import { baghdadTodayKey } from "@/lib/baghdad-time";
 import {
   AlertCircle,
   BookOpen,
+  Info,
   Loader2,
   MapPin,
   PhoneCall,
@@ -77,6 +79,11 @@ const selectTriggerClass =
   "tp-register__select h-11 rounded-xl border-input bg-background px-3 shadow-xs focus:ring-ring/50 dark:bg-input/30";
 
 const STUDENT_DRAFT_KEY = "teacherpro:student-register-draft";
+const NAME_REQUIRED_MESSAGE = "اكتب اسم الطالب الرباعي";
+const SCHOOL_REQUIRED_MESSAGE = "اكتب اسم المدرسة";
+// Matches the register-context warning for a study type with no locations
+// and captures the study type's name.
+const LOCATION_WARNING_PATTERN = /^نظام الدراسة «(.+)» لا يحتوي إعداد مواقع مكتمل\.$/;
 
 type StudentRegisterForm = {
   name: string;
@@ -227,6 +234,10 @@ export function StudentRegisterView() {
     useState<StudentRegisterContextResponse | null>(null);
   const [contextLoading, setContextLoading] = useState(true);
   const [contextError, setContextError] = useState("");
+  // Inline field messages appear only after a save attempt (the form is
+  // noValidate, so the browser's own bubble never shows).
+  const [submitAttempted, setSubmitAttempted] = useState(false);
+  const [showLocationWarnings, setShowLocationWarnings] = useState(false);
   const { locked: isSubmitting, runLocked } = useActionLock();
 
   const loadRegisterContext = useCallback(async () => {
@@ -293,6 +304,19 @@ export function StudentRegisterView() {
   );
   const selectedCourseOpportunityPreview =
     selectedCourseActiveChapter?.opportunities ?? 0;
+
+  // The server lists one «study type has no locations» warning per type; the
+  // summary folds them into a single line and names the types on demand.
+  const { locationWarningTypes, otherCourseWarnings } = useMemo(() => {
+    const types: string[] = [];
+    const others: string[] = [];
+    for (const warning of selectedCourseRow?.warnings ?? []) {
+      const match = LOCATION_WARNING_PATTERN.exec(warning);
+      if (match) types.push(match[1]);
+      else others.push(warning);
+    }
+    return { locationWarningTypes: types, otherCourseWarnings: others };
+  }, [selectedCourseRow]);
 
   const courseAvailablePrograms = useMemo(
     () => (selectedCourse ? getAvailablePrograms(selectedCourse) : []),
@@ -493,6 +517,7 @@ export function StudentRegisterView() {
   };
 
   const handleCourseChange = (value: string) => {
+    setShowLocationWarnings(false);
     setForm((prev) => ({
       ...prev,
       courseId: value,
@@ -517,15 +542,15 @@ export function StudentRegisterView() {
     }
 
     const requiredChecks: [boolean, string][] = [
-      [Boolean(form.name.trim()), "اسم الطالب: هذا الحقل مطلوب"],
-      [Boolean(form.school.trim()), "اسم المدرسة: هذا الحقل مطلوب"],
+      [Boolean(form.name.trim()), NAME_REQUIRED_MESSAGE],
+      [Boolean(form.school.trim()), SCHOOL_REQUIRED_MESSAGE],
       [Boolean(form.gender), "الجنس مطلوب"],
       [Boolean(form.phone.trim()), "رقم هاتف الطالب مطلوب"],
       [Boolean(form.parentPhone.trim()), "رقم هاتف ولي الأمر مطلوب"],
       [
         Boolean(form.courseId),
         filteredCourses.length === 0
-          ? "ماكو دورات مسجلة"
+          ? "لا توجد دورات مسجلة"
           : "يرجى اختيار اسم الدورة",
       ],
     ];
@@ -587,6 +612,7 @@ export function StudentRegisterView() {
 
       const requiredError = validateRequiredFields();
       if (requiredError) {
+        setSubmitAttempted(true);
         toast.error(requiredError);
         return;
       }
@@ -626,6 +652,7 @@ export function StudentRegisterView() {
       });
 
       window.localStorage.removeItem(STUDENT_DRAFT_KEY);
+      setSubmitAttempted(false);
       setForm(emptyForm());
       void loadRegisterContext();
       const successDetails = [
@@ -657,6 +684,14 @@ export function StudentRegisterView() {
           }
         : null;
 
+  const nameFieldError = submitAttempted
+    ? form.name.trim()
+      ? getRequiredTextError(form.name, "اسم الطالب")
+      : NAME_REQUIRED_MESSAGE
+    : null;
+  const schoolFieldError =
+    submitAttempted && !form.school.trim() ? SCHOOL_REQUIRED_MESSAGE : null;
+
   return (
     <div className="tp-management-page tp-register-page space-y-4">
       <section
@@ -683,6 +718,7 @@ export function StudentRegisterView() {
         ) : null}
         <form
           onSubmit={handleSubmit}
+          noValidate
           autoComplete="off"
           className="tp-register__form tp-validation-form"
         >
@@ -708,20 +744,22 @@ export function StudentRegisterView() {
                       required
                       pattern={TEXT_ONLY_PATTERN}
                       title="يجب إدخال نص فقط بدون أرقام أو رموز غير مسموحة"
-                      onInvalid={(event) =>
-                        event.currentTarget.setCustomValidity(
-                          event.currentTarget.validity.valueMissing
-                            ? "هذا الحقل مطلوب"
-                            : "يجب إدخال نص فقط",
-                        )
-                      }
-                      onInput={(event) =>
-                        event.currentTarget.setCustomValidity("")
+                      aria-invalid={nameFieldError ? true : undefined}
+                      aria-describedby={
+                        nameFieldError ? "reg-name-error" : undefined
                       }
                       placeholder="الاسم الرباعي واللقب"
                       className={fieldBaseClass}
                     />
                   </div>
+                  {nameFieldError && (
+                    <p
+                      id="reg-name-error"
+                      className="tp-field-feedback tp-field-feedback-error"
+                    >
+                      {nameFieldError}
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-2">
@@ -740,10 +778,22 @@ export function StudentRegisterView() {
                       value={form.school}
                       onChange={(e) => updateForm("school", e.target.value)}
                       required
+                      aria-invalid={schoolFieldError ? true : undefined}
+                      aria-describedby={
+                        schoolFieldError ? "reg-school-error" : undefined
+                      }
                       placeholder="اسم المدرسة"
                       className={fieldBaseClass}
                     />
                   </div>
+                  {schoolFieldError && (
+                    <p
+                      id="reg-school-error"
+                      className="tp-field-feedback tp-field-feedback-error"
+                    >
+                      {schoolFieldError}
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-2">
@@ -804,7 +854,7 @@ export function StudentRegisterView() {
                     className={fieldBaseClass}
                   />
                   <p className="text-xs leading-5 text-muted-foreground">
-                    الطالب الجديد ياخذ تلقائياً فترة سماح 3 أيام من هذا التاريخ، وتنعدل أو تنلغى من «إدارة فترة السماح».
+                    الطالب الجديد يأخذ تلقائياً فترة سماح 3 أيام من هذا التاريخ، وتنعدل أو تنلغى من «إدارة فترة السماح».
                   </p>
                 </div>
               </div>
@@ -841,7 +891,7 @@ export function StudentRegisterView() {
                         <SelectValue
                           placeholder={
                             filteredCourses.length === 0
-                              ? "ماكو دورات مسجلة"
+                              ? "لا توجد دورات مسجلة"
                               : "اختر اسم الدورة..."
                           }
                         />
@@ -849,7 +899,7 @@ export function StudentRegisterView() {
                       <SelectContent>
                         {filteredCourses.length === 0 ? (
                           <div className="px-3 py-2 text-sm text-muted-foreground">
-                            ماكو دورات مسجلة
+                            لا توجد دورات مسجلة
                           </div>
                         ) : (
                           filteredCourseRows.map((row) => {
@@ -872,7 +922,7 @@ export function StudentRegisterView() {
                 </div>
 
                 {/* ── Course Program ── */}
-                {form.courseId && courseAvailablePrograms.length > 1 && (
+                {(!form.courseId || courseAvailablePrograms.length > 1) && (
                   <div className="tp-register__course-fields">
                     <div className="space-y-2">
                       <Label
@@ -895,13 +945,20 @@ export function StudentRegisterView() {
                             subSite: "",
                           }))
                         }
+                        disabled={!form.courseId}
                       >
                         <SelectTrigger
                           id="reg-courseProgram"
                           className={selectTriggerClass}
                           aria-required="true"
                         >
-                          <SelectValue placeholder="اختر نظام الاشتراك..." />
+                          <SelectValue
+                            placeholder={
+                              form.courseId
+                                ? "اختر نظام الاشتراك..."
+                                : "اختر الدورة أولاً"
+                            }
+                          />
                         </SelectTrigger>
                         <SelectContent>
                           {courseAvailablePrograms.map((p) => (
@@ -1073,7 +1130,7 @@ export function StudentRegisterView() {
                           onChange={(e) =>
                             updateForm("subSite", e.target.value)
                           }
-                          placeholder="مثلاً: تركيا"
+                          placeholder="مثال: تركيا"
                           required
                           className={fieldBaseClass}
                         />
@@ -1153,12 +1210,50 @@ export function StudentRegisterView() {
                           تفعيل فصل للدورة.
                         </p>
                       ) : null}
-                      {selectedCourseRow.warnings.length > 0 && (
+                      {otherCourseWarnings.length > 0 && (
                         <ul className="space-y-1">
-                          {selectedCourseRow.warnings.map((warning) => (
+                          {otherCourseWarnings.map((warning) => (
                             <li key={warning}>{warning}</li>
                           ))}
                         </ul>
+                      )}
+                      {locationWarningTypes.length > 0 && (
+                        <div className="tp-register__location-warning">
+                          <p className="tp-register__location-warning-line">
+                            <Info
+                              className="size-3.5 shrink-0"
+                              aria-hidden="true"
+                            />
+                            <span>
+                              {arabicCount(
+                                locationWarningTypes.length,
+                                "نظام دراسة واحد بلا مواقع",
+                                "نظاما دراسة بلا مواقع",
+                                "أنظمة دراسة بلا مواقع",
+                                "نظام دراسة بلا مواقع",
+                              )}
+                            </span>
+                            <button
+                              type="button"
+                              className="tp-register__location-warning-toggle"
+                              aria-expanded={showLocationWarnings}
+                              aria-controls="reg-location-warning-types"
+                              onClick={() =>
+                                setShowLocationWarnings((open) => !open)
+                              }
+                            >
+                              {showLocationWarnings ? "إخفاء" : "عرض"}
+                            </button>
+                          </p>
+                          {showLocationWarnings && (
+                            <p id="reg-location-warning-types">
+                              لا يوجد إعداد مواقع مكتمل لـ:{" "}
+                              {locationWarningTypes
+                                .map((type) => `«${type}»`)
+                                .join("، ")}
+                            </p>
+                          )}
+                        </div>
                       )}
                     </div>
                   </div>
@@ -1200,7 +1295,7 @@ export function StudentRegisterView() {
                     htmlFor="reg-telegram"
                     className="text-xs font-bold text-foreground"
                   >
-                    معرف التليگرام
+                    معرّف التليگرام
                   </Label>
                   <div className="relative">
                     <FieldIcon icon={Send} />
@@ -1215,7 +1310,7 @@ export function StudentRegisterView() {
                           telegram: sanitizeTelegramInput(e.target.value),
                         }))
                       }
-                      placeholder="username بدون @"
+                      placeholder="مثال: ali_hasan"
                       dir="ltr"
                       className={`${fieldBaseClass} text-left font-tabular`}
                     />
@@ -1233,7 +1328,7 @@ export function StudentRegisterView() {
                     htmlFor="reg-username"
                     className="text-xs font-bold text-foreground"
                   >
-                    يوزر التليگرام (المستعاد)
+                    معرّف التليگرام (المستعاد)
                   </Label>
                   <div className="relative">
                     <FieldIcon icon={Send} />
@@ -1248,13 +1343,13 @@ export function StudentRegisterView() {
                           username: sanitizeTelegramInput(e.target.value),
                         }))
                       }
-                      placeholder="يوزر إضافي بدون @ (اختياري)"
+                      placeholder="مثال: ali_hasan (اختياري)"
                       dir="ltr"
                       className={`${fieldBaseClass} text-left font-tabular`}
                     />
                   </div>
                   <p className="text-[11px] text-muted-foreground">
-                    إن تُرك فارغاً يُعتمد نفس معرف التليگرام تلقائياً.
+                    إن تُرك فارغاً يُعتمد نفس معرّف التليگرام تلقائياً.
                   </p>
                 </div>
 

@@ -339,7 +339,7 @@ function selectedCourseBlockers(
 /** Short, calm wording for the server's course blockers (full text stays in validation). */
 function shortCourseBlocker(blocker: string): string {
   if (blocker.includes("موقوفة")) return "موقوفة";
-  if (blocker.includes("ماكو فصل نشط")) return "بلا فصل نشط";
+  if (blocker.includes("لا يوجد فصل نشط")) return "بلا فصل نشط";
   if (blocker.includes("فصول نشطة")) return "أكثر من فصل نشط";
   return blocker;
 }
@@ -370,7 +370,7 @@ function summarizeUnavailableCourses(rows: ExamCreateContextRow[]) {
   const countLabel = unavailableCoursesCountLabel(rows.length);
   return {
     title: sharedReason ? `${countLabel}: ${sharedReason}` : countLabel,
-    noneAvailable: `ماكو دورة متاحة للامتحان حالياً؛ ${
+    noneAvailable: `لا توجد دورة متاحة للامتحان حالياً؛ ${
       allReasons.length === 1 ? "السبب" : "الأسباب"
     }: ${allReasons.join("، ")}.`,
   };
@@ -554,14 +554,40 @@ export function ExamNewView() {
     courseIds: toggleSelection(state.courseIds, courseId),
   });
 
+  const renderCourseSelectAll = (
+    state: ExamFormState,
+    setState: (updater: (prev: ExamFormState) => ExamFormState) => void,
+    allId: string,
+  ) => {
+    if (contextLoading || contextError || selectableCourses.length === 0)
+      return null;
+    const allSelected = selectableCourses.every((row) =>
+      state.courseIds.includes(row.id),
+    );
+    return (
+      <Label htmlFor={allId} className="tp-exam-new__select-all">
+        <Checkbox
+          id={allId}
+          checked={allSelected}
+          onCheckedChange={() =>
+            setState((prev) => ({
+              ...prev,
+              courseIds: allSelected
+                ? []
+                : selectableCourses.map((row) => row.id),
+            }))
+          }
+        />
+        تحديد الكل
+      </Label>
+    );
+  };
+
   const renderCourseSelector = (
     state: ExamFormState,
     setState: (updater: (prev: ExamFormState) => ExamFormState) => void,
     allId: string,
   ) => {
-    const allSelected =
-      selectableCourses.length > 0 &&
-      selectableCourses.every((row) => state.courseIds.includes(row.id));
     // A selected course that became unavailable (e.g. after a sync) must stay visible.
     const hasSelectedUnavailable = unavailableCourses.some((row) =>
       state.courseIds.includes(row.id),
@@ -575,55 +601,35 @@ export function ExamNewView() {
             {contextError}
           </div>
         ) : contextRows.length === 0 ? (
-          <EmptyState compact icon={BookOpen} title="ماكو دورات متاحة." />
+          <EmptyState compact icon={BookOpen} title="لا توجد دورات متاحة." />
         ) : (
           <>
             {selectableCourses.length > 0 ? (
-              <>
-                <Label htmlFor={allId} className="tp-exam-new__select-all">
-                  <Checkbox
-                    id={allId}
-                    checked={allSelected}
-                    disabled={selectableCourses.length === 0}
-                    onCheckedChange={() =>
-                      setState((prev) => ({
-                        ...prev,
-                        courseIds: allSelected
-                          ? []
-                          : selectableCourses.map((row) => row.id),
-                      }))
-                    }
-                  />
-                  تحديد كل الدورات المتاحة
-                </Label>
-                <div className="tp-exam-new__courses">
-                  {selectableCourses.map((row) => (
-                    <Label
-                      key={row.id}
-                      htmlFor={`${allId}-${row.id}`}
-                      className="tp-exam-new__course"
-                      data-selected={state.courseIds.includes(row.id)}
-                    >
-                      <Checkbox
-                        id={`${allId}-${row.id}`}
-                        checked={state.courseIds.includes(row.id)}
-                        onCheckedChange={() =>
-                          setState((prev) =>
-                            toggleCourseSelection(prev, row.id),
-                          )
-                        }
-                      />
-                      <span className="tp-exam-new__course-copy">
-                        <strong>{String(row.course?.name || row.id)}</strong>
-                        <span className="tp-exam-new__course-meta">
-                          {row.activeChapter?.name || "بلا فصل نشط"} ·{" "}
-                          {row.activeStudents} طالب نشط
-                        </span>
+              <div className="tp-exam-new__courses">
+                {selectableCourses.map((row) => (
+                  <Label
+                    key={row.id}
+                    htmlFor={`${allId}-${row.id}`}
+                    className="tp-exam-new__course"
+                    data-selected={state.courseIds.includes(row.id)}
+                  >
+                    <Checkbox
+                      id={`${allId}-${row.id}`}
+                      checked={state.courseIds.includes(row.id)}
+                      onCheckedChange={() =>
+                        setState((prev) => toggleCourseSelection(prev, row.id))
+                      }
+                    />
+                    <span className="tp-exam-new__course-copy">
+                      <strong>{String(row.course?.name || row.id)}</strong>
+                      <span className="tp-exam-new__course-meta">
+                        {row.activeChapter?.name || "بلا فصل نشط"} ·{" "}
+                        {row.activeStudents} طالب نشط
                       </span>
-                    </Label>
-                  ))}
-                </div>
-              </>
+                    </span>
+                  </Label>
+                ))}
+              </div>
             ) : (
               <p className="tp-exam-new__course-note">
                 {unavailableSummary.noneAvailable}
@@ -779,7 +785,7 @@ export function ExamNewView() {
                       setState((p) => ({ ...p, name: e.target.value }))
                     }
                     required
-                    placeholder="الامتحان الأول - الفصل الأول"
+                    placeholder="مثال: الامتحان الأول - الفصل الأول"
                   />
                   <ExamFieldError
                     id={`${prefix}-name-error`}
@@ -879,12 +885,14 @@ export function ExamNewView() {
                       : undefined
                   }
                 >
-                  <h3
-                    id={`${prefix}-courses-label`}
-                    className="tp-exam-new__group-title"
-                  >
-                    الدورات
-                  </h3>
+                  <div className="tp-exam-new__group-title">
+                    <h3 id={`${prefix}-courses-label`}>الدورات</h3>
+                    {renderCourseSelectAll(
+                      state,
+                      setState,
+                      `${prefix}-all-courses`,
+                    )}
+                  </div>
                   {renderCourseSelector(
                     state,
                     setState,
@@ -949,7 +957,7 @@ export function ExamNewView() {
                   </div>
                   {matchedStudentsCount === 0 && (
                     <p role="status" className="tp-exam-new__validation">
-                      ماكو طلاب نشطون في الدورات والمواقع المختارة؛ سيُنشأ
+                      لا يوجد طلاب نشطون في الدورات والمواقع المختارة؛ سيُنشأ
                       الامتحان دون طلاب مطابقين.
                     </p>
                   )}
@@ -1245,7 +1253,7 @@ export function ExamNewView() {
           </Card>
         </div>
 
-        <aside aria-label="مراجعة الامتحان">
+        <aside aria-label="مراجعة الامتحان" className="tp-exam-new__aside">
           <Card className="tp-exam-new__review">
             <CardHeader className="tp-exam-new__review-heading">
               <ClipboardCheck aria-hidden="true" />
@@ -1277,7 +1285,7 @@ export function ExamNewView() {
                   <dd>{state.mainSites.length}</dd>
                 </div>
                 <div>
-                  <dt>الطلاب النشطون المشمولون</dt>
+                  <dt>الطلاب المشمولون</dt>
                   <dd>
                     {contextLoading || contextError
                       ? "—"
@@ -1318,30 +1326,41 @@ export function ExamNewView() {
               </details>
             </CardContent>
           </Card>
-        </aside>
-        <div className="tp-exam-new__actions">
-          {showValidationSummary && (
-            <p
-              id="exam-new-validation-summary"
-              role={contextLoading ? "status" : "alert"}
-              aria-live="polite"
-              className="tp-exam-new__validation"
+          <div className="tp-exam-new__actions">
+            {showValidationSummary && (
+              <p
+                id="exam-new-validation-summary"
+                role={contextLoading ? "status" : "alert"}
+                aria-live="polite"
+                className="tp-exam-new__validation"
+              >
+                {formValidation.firstError}
+              </p>
+            )}
+            {!showValidationSummary &&
+              !isFormValid &&
+              formValidation.firstError && (
+                <p id="exam-new-disabled-reason" className="tp-exam-new__hint">
+                  {formValidation.firstError}
+                </p>
+              )}
+            <Button
+              type="submit"
+              disabled={isAddingExam || !isFormValid}
+              aria-describedby={
+                showValidationSummary
+                  ? "exam-new-validation-summary"
+                  : !isFormValid && formValidation.firstError
+                    ? "exam-new-disabled-reason"
+                    : undefined
+              }
+              className="tp-exam-new__submit"
             >
-              {formValidation.firstError}
-            </p>
-          )}
-          <Button
-            type="submit"
-            disabled={isAddingExam || !isFormValid}
-            aria-describedby={
-              showValidationSummary ? "exam-new-validation-summary" : undefined
-            }
-            className="tp-exam-new__submit"
-          >
-            <Plus aria-hidden="true" />
-            {isAddingExam ? "جاري الإضافة..." : "إضافة الامتحان"}
-          </Button>
-        </div>
+              <Plus aria-hidden="true" />
+              {isAddingExam ? "جاري الإضافة..." : "إضافة الامتحان"}
+            </Button>
+          </div>
+        </aside>
       </div>
     );
   };

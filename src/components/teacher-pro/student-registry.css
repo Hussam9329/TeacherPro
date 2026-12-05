@@ -158,3 +158,22 @@
   min-block-size: 2.75rem;
   touch-action: manipulation;
 }
+
+/* «ملف الطالب» (opened from the registry and the other student lists). */
+/* One way out: «رجوع» on a phone, × on a wider screen. */
+@media (max-width: 767px) {
+  .tp-student-profile .tp-student-profile__close { display: none; }
+  /* The tabs stay on one line that scrolls sideways. */
+  .tp-student-profile .tp-pf-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .tp-student-profile .tp-pf-tabs::-webkit-scrollbar { display: none; }
+  .tp-student-profile .tp-pf-tab { flex: 0 0 auto; padding-inline: 0.85rem; white-space: nowrap; overflow-wrap: normal; }
+}
+@media (min-width: 768px) {
+  .tp-student-profile .tp-student-profile__back { display: none; }
+}

@@ -5,6 +5,7 @@ import { AlertCircle, BookOpen, CalendarDays, CheckCheck, ClipboardCheck, Inbox,
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { DateTimeInput } from "@/components/ui/date-input";
 import {
   MirmazHoldError,
   formatCorrectionDuration,
@@ -210,11 +211,11 @@ export function MirmazProDialog({ open, onOpenChange }: Props) {
           <div className="tp-mirmaz__range" role="group" aria-label="حسب وقت التصحيح، أو الوصول إذا ما معروف">
             <label className="tp-mirmaz__range-field">
               <span>صُححت من</span>
-              <Input type="datetime-local" dir="ltr" value={range.from} max={range.to || undefined} onChange={(event) => setRange((current) => ({ ...current, from: event.target.value }))} />
+              <DateTimeInput value={range.from} max={range.to || undefined} onChange={(from) => setRange((current) => ({ ...current, from }))} />
             </label>
             <label className="tp-mirmaz__range-field">
               <span>إلى</span>
-              <Input type="datetime-local" dir="ltr" value={range.to} min={range.from || undefined} onChange={(event) => setRange((current) => ({ ...current, to: event.target.value }))} />
+              <DateTimeInput value={range.to} min={range.from || undefined} onChange={(to) => setRange((current) => ({ ...current, to }))} />
             </label>
             {ranged && (
               <Button type="button" variant="ghost" size="sm" onClick={() => setRange({ from: "", to: "" })}>
@@ -233,7 +234,7 @@ export function MirmazProDialog({ open, onOpenChange }: Props) {
             ) : loaded && empty ? (
               <EmptyState
                 icon={search.trim() ? Search : view === "PENDING" ? CheckCheck : Inbox}
-                title={search.trim() ? "ماكو نتائج للبحث" : ranged ? "ماكو درجات بهذا الوقت" : view === "PENDING" ? "ماكو درجات بانتظار المعالجة" : view === "ALL" ? "ما وصلت درجات من مرماز بعد" : "ماكو شي هنا"}
+                title={search.trim() ? "لا توجد نتائج للبحث" : ranged ? "لا توجد درجات في هذا الوقت" : view === "PENDING" ? "لا توجد درجات بانتظار المعالجة" : view === "ALL" ? "لم تصل درجات من مرماز بعد" : "لا يوجد شيء هنا"}
               />
             ) : view === "ALL" ? (
               <>
@@ -343,7 +344,7 @@ function HoldCard({ hold, onHandled }: { hold: MirmazHold; onHandled: (message: 
       const found = await mirmazHoldsApi.searchStudents(query.trim());
       setStudents(found);
       if (!found.some((option) => option.id === studentId)) setStudentId("");
-      if (!found.length) setProblem("ماكو طالب بهذا الاسم.");
+      if (!found.length) setProblem("لا يوجد طالب بهذا الاسم.");
     } catch (cause) {
       setProblem(cause instanceof Error ? cause.message : "تعذر البحث عن الطالب.");
     } finally {
@@ -359,7 +360,7 @@ function HoldCard({ hold, onHandled }: { hold: MirmazHold; onHandled: (message: 
       const found = await mirmazHoldsApi.examsNear(hold.examDate, hold.examFullMark);
       setExams(found);
       if (!found.some((option) => option.id === examId)) setExamId("");
-      if (!found.length) setProblem("ماكو امتحانات قريبة من هذا اليوم بنفس الدرجة الكاملة.");
+      if (!found.length) setProblem("لا توجد امتحانات قريبة من هذا اليوم بنفس الدرجة الكاملة.");
     } catch (cause) {
       setProblem(cause instanceof Error ? cause.message : "تعذر تحميل الامتحانات.");
     } finally {
@@ -416,7 +417,7 @@ function HoldCard({ hold, onHandled }: { hold: MirmazHold; onHandled: (message: 
             ))}
           </div>
         ) : (
-          <p className="tp-modal__muted">ماكو طلاب مقترحين؛ ابحث بالاسم.</p>
+          <p className="tp-modal__muted">لا يوجد طلاب مقترحون؛ ابحث بالاسم.</p>
         )}
         <div className="tp-mirmaz__search">
           <Input
@@ -448,7 +449,7 @@ function HoldCard({ hold, onHandled }: { hold: MirmazHold; onHandled: (message: 
             ))}
           </div>
         ) : (
-          <p className="tp-modal__muted">ماكو امتحان مقترح.</p>
+          <p className="tp-modal__muted">لا يوجد امتحان مقترح.</p>
         )}
         {hold.examDate && (
           <Button type="button" variant="ghost" size="sm" className="tp-mirmaz__more" onClick={() => void nearbyExams()}>
@@ -478,7 +479,7 @@ function HoldCard({ hold, onHandled }: { hold: MirmazHold; onHandled: (message: 
             </button>
           </header>
           {archived.length === 0 ? (
-            <p className="tp-modal__muted">ماكو طالب مؤرشف بهذا الاسم.</p>
+            <p className="tp-modal__muted">لا يوجد طالب مؤرشف بهذا الاسم.</p>
           ) : (
             <>
               <p className="tp-modal__muted">تأكد إنه هو. درجته تنحفظ على ملفه، وتنزل بسجله بدون أثر أكاديمي لمن ينستعاد من الأرشيف.</p>

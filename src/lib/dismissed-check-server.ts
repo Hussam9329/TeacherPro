@@ -16,20 +16,20 @@ export type DismissedCheckInput = {
 
 export function parseDismissedCheckInput(body: unknown): DismissedCheckInput {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
-    throw new DismissedCheckError("بيانات اغلاق كود غير صحيحة.", 400);
+    throw new DismissedCheckError("بيانات إغلاق كود غير صحيحة.", 400);
   }
   const row = body as Record<string, unknown>;
   if (typeof row.studentId !== "string" || !row.studentId.trim() || row.studentId.length > 128) {
     throw new DismissedCheckError("تعذر تحديد الطالب المطلوب.", 400);
   }
   if (typeof row.checked !== "boolean" || typeof row.expectedChecked !== "boolean") {
-    throw new DismissedCheckError("يرجى تحديد حالة اغلاق كود الصحيحة.", 400);
+    throw new DismissedCheckError("يرجى تحديد حالة إغلاق كود الصحيحة.", 400);
   }
   if (row.expectedEpoch === undefined) {
-    throw new DismissedCheckError("حدّث سجل الطلاب قبل تغيير حالة اغلاق كود.", 409);
+    throw new DismissedCheckError("حدّث سجل الطلاب قبل تغيير حالة إغلاق كود.", 409);
   }
   if (typeof row.expectedEpoch !== "number" || !Number.isSafeInteger(row.expectedEpoch) || row.expectedEpoch < 0) {
-    throw new DismissedCheckError("نسخة حالة اغلاق كود غير صحيحة.", 400);
+    throw new DismissedCheckError("نسخة حالة إغلاق كود غير صحيحة.", 400);
   }
   return { studentId: row.studentId.trim(), checked: row.checked, expectedChecked: row.expectedChecked, expectedEpoch: row.expectedEpoch };
 }
@@ -49,17 +49,17 @@ export async function updateDismissedCheck(
   });
   if (!student) throw new DismissedCheckError("الطالب غير موجود.", 404);
   if (student.status !== "مفصول") {
-    throw new DismissedCheckError("تغيّرت حالة الطالب؛ اغلاق كود متاح للمفصولين فقط.", 409);
+    throw new DismissedCheckError("تغيّرت حالة الطالب؛ إغلاق كود متاح للمفصولين فقط.", 409);
   }
   if (student.dismissedCheckEpoch !== input.expectedEpoch) {
-    throw new DismissedCheckError("تغيّرت حالة الطالب منذ فتح السجل. حدّث السجل قبل اغلاق كود.", 409);
+    throw new DismissedCheckError("تغيّرت حالة الطالب منذ فتح السجل. حدّث السجل قبل إغلاق كود.", 409);
   }
   // Explicit assignment is safely idempotent when two operators request the same value.
   if (student.dismissedChecked === input.checked) {
     return { id: student.id, status: student.status, dismissedChecked: student.dismissedChecked, dismissedCheckEpoch: student.dismissedCheckEpoch };
   }
   if (student.dismissedChecked !== input.expectedChecked) {
-    throw new DismissedCheckError("غيّر مستخدم آخر حالة اغلاق كود. راجع الحالة ثم أعد المحاولة.", 409);
+    throw new DismissedCheckError("غيّر مستخدم آخر حالة إغلاق كود. راجع الحالة ثم أعد المحاولة.", 409);
   }
   // A code is marked closed only after both steps of this dismissal: ☢️ on the
   // platform, and the notice (sent by the bot or opened in the Telegram chat).

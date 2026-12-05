@@ -13,11 +13,13 @@ import {
   ChevronDown,
   FolderPlus,
   Link2,
+  Lock,
   Pencil,
   Plus,
   Power,
   PowerOff,
   RefreshCw,
+  Repeat,
   Trash2,
 } from "lucide-react";
 import { FormDialogHero } from "./form-dialog";
@@ -62,7 +64,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "@/lib/user-toast";
-import { toLatinDigits } from "@/lib/format";
+import { arabicCount, studentCount, toLatinDigits } from "@/lib/format";
 import { useActionLock } from "@/hooks/use-action-lock";
 import { useLatestRequest } from "@/hooks/use-latest-request";
 import {
@@ -181,25 +183,42 @@ function statCard(
 }
 
 /** Said once at the top of the page and as a badge, not again per card. */
-const NO_ACTIVE_CHAPTER_WARNING = "ماكو فصل نشط لهذه الدورة";
+// Same text as the API: said once in the banner, not as a review warning.
+const NO_ACTIVE_CHAPTER_WARNING = "لا يوجد فصل نشط لهذه الدورة";
 function courseReviewWarnings(row: { warnings: string[] }) {
   return row.warnings.filter((warning) => warning !== NO_ACTIVE_CHAPTER_WARNING);
 }
 
+/** «فرصة واحدة / فرصتين / 5 فرص / 12 فرصة». */
+const opportunityCount = (count: number) =>
+  arabicCount(count, "فرصة واحدة", "فرصتين", "فرص", "فرصة");
+
+/** The noun after «… من N»: plural for 3 to 10 («4 فصول»), singular otherwise. */
+const countNoun = (count: number, few: string, many: string) =>
+  count >= 3 && count <= 10 ? few : many;
+
+/** The reasons a delete is blocked, as short quiet lines under the summary. */
 function renderBlockers(blockers: string[]) {
   if (!blockers.length) return null;
   return (
-    <div className="mt-2 flex flex-wrap gap-1.5">
+    <ul className="tp-chapters__blocker-list">
       {blockers.map((blocker) => (
-        <Badge
-          key={blocker}
-          variant="outline"
-          className="border-warning-line bg-warning-soft text-warning"
-        >
-          {blocker}
-        </Badge>
+        <li key={blocker}>
+          <Lock aria-hidden="true" />
+          <span>{blocker}</span>
+        </li>
       ))}
-    </div>
+    </ul>
+  );
+}
+
+/** A disclosure line with the app's chevron in place of the browser's triangle. */
+function BlockersSummary({ children }: { children: React.ReactNode }) {
+  return (
+    <summary>
+      <span>{children}</span>
+      <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
+    </summary>
   );
 }
 
@@ -810,12 +829,16 @@ export function ChaptersView() {
           <p className="text-xs text-muted-foreground">
             الفصل النشط:{" "}
             {row.activeLink
-              ? `${row.activeLink.chapter.name} (${row.activeLink.chapter.opportunities} فرص)`
-              : "ماكو"}
+              ? `${row.activeLink.chapter.name} (${opportunityCount(row.activeLink.chapter.opportunities)})`
+              : "لا يوجد"}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant={row.course.active ? "success" : "outline"}>
+          <Badge
+            variant={row.course.active ? "success" : "outline"}
+            className="tp-chapters__course-status"
+            data-active={row.course.active || undefined}
+          >
             {row.course.active ? "نشطة للتسجيل" : "موقوفة عن التسجيل"}
           </Badge>
           {row.counts.activeLinks === 0 ? (
@@ -874,7 +897,7 @@ export function ChaptersView() {
           </p>
           {row.links.length === 0 ? (
             <p className="text-xs text-muted-foreground">
-              ماكو أي فصل مربوط بهذه الدورة.
+              لا يوجد فصل مربوط بهذه الدورة.
             </p>
           ) : (
             <div className="tp-chapters__links">
@@ -895,7 +918,7 @@ export function ChaptersView() {
                         </Badge>
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        {link.chapter.opportunities} فرص
+                        {opportunityCount(link.chapter.opportunities)}
                         {link.archiveCount > 0
                           ? ` · أرشيف ${link.archiveCount}`
                           : ""}
@@ -925,7 +948,7 @@ export function ChaptersView() {
                   </div>
                   {link.deleteSafety.blockers.length > 0 ? (
                     <details className="tp-chapters__blockers">
-                      <summary>أسباب حماية الربط من الحذف</summary>
+                      <BlockersSummary>أسباب حماية الربط من الحذف</BlockersSummary>
                       {renderBlockers(link.deleteSafety.blockers)}
                     </details>
                   ) : null}
@@ -948,22 +971,22 @@ export function ChaptersView() {
         <div className="tp-chapters__identity">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-sm font-bold">{row.chapter.name}</h3>
-            <Badge variant="secondary">{row.chapter.opportunities} فرص</Badge>
+            <Badge variant="secondary">{opportunityCount(row.chapter.opportunities)}</Badge>
           </div>
           <p className="text-xs text-muted-foreground">
-            مرتبط بـ {row.counts.linkedCourses} دورة · مفعل بـ{" "}
+            مرتبط بـ {row.counts.linkedCourses} {countNoun(row.counts.linkedCourses, "دورات", "دورة")} · مفعل بـ{" "}
             {row.counts.activeLinks} · سجلات فرص {row.counts.opportunityLogs}
           </p>
         </div>
         <div className="tp-chapters__actions">
           <Button
-            size="sm"
+            size="icon"
             variant="outline"
             aria-label={`تعديل ${row.chapter.name}`}
+            title="تعديل الفصل"
             onClick={() => openEditChapterDialog(row)}
           >
             <Pencil className="size-4" aria-hidden="true" />
-            تعديل
           </Button>
           <RowActionsMenu
             label={`إجراءات ${row.chapter.name}`}
@@ -982,7 +1005,7 @@ export function ChaptersView() {
       </div>
       {row.deleteSafety.blockers.length > 0 ? (
         <details className="tp-chapters__blockers">
-          <summary>محمي من الحذف — عرض الأسباب</summary>
+          <BlockersSummary>محمي من الحذف — عرض الأسباب</BlockersSummary>
           {renderBlockers(row.deleteSafety.blockers)}
         </details>
       ) : null}
@@ -1099,8 +1122,10 @@ export function ChaptersView() {
         summary={
           overview ? (
             <span data-count-scope="filtered">
-              <b>{filteredChapters.length}</b> من {overview.stats.chapters} فصل ·{" "}
-              <b>{filteredCourses.length}</b> من {overview.stats.courses} دورة
+              <b>{filteredChapters.length}</b> من {overview.stats.chapters}{" "}
+              {countNoun(overview.stats.chapters, "فصول", "فصل")} ·{" "}
+              <b>{filteredCourses.length}</b> من {overview.stats.courses}{" "}
+              {countNoun(overview.stats.courses, "دورات", "دورة")}
               {Number(zeroZeroReviewCount) > 0 ? (
                 <span title="مؤشر للمراجعة فقط"> · طلاب 0/0: {zeroZeroReviewCount}</span>
               ) : null}
@@ -1114,7 +1139,8 @@ export function ChaptersView() {
       {overview && overview.stats.coursesWithoutActiveChapter > 0 && courseFilter !== "no-active" ? (
         <div className="tp-chapters__banner" role="status">
           <p>
-            <b>{overview.stats.coursesWithoutActiveChapter} من {overview.stats.courses}</b> دورات بلا فصل نشط:
+            <b>{overview.stats.coursesWithoutActiveChapter} من {overview.stats.courses}</b>{" "}
+            {countNoun(overview.stats.courses, "دورات", "دورة")} بلا فصل نشط:
             ما تنضاف إلها امتحانات، والطالب الجديد بيها يبدأ بدون فرص.
           </p>
           <Button variant="outline" size="sm" onClick={() => setCourseFilter("no-active")}>
@@ -1131,7 +1157,7 @@ export function ChaptersView() {
         {loading ? (
           renderLoadingSkeleton()
         ) : filteredChapters.length === 0 ? (
-          <EmptyState icon={BookOpen} title="ماكو فصول مطابقة للفلاتر." />
+          <EmptyState icon={BookOpen} title="لا توجد فصول مطابقة للفلاتر." />
         ) : (
           <div className="tp-chapters__list">{filteredChapters.map(renderChapterRow)}</div>
         )}
@@ -1144,7 +1170,7 @@ export function ChaptersView() {
         {loading ? (
           renderLoadingSkeleton()
         ) : filteredCourses.length === 0 ? (
-          <EmptyState title="ماكو دورات مطابقة للفلاتر." />
+          <EmptyState title="لا توجد دورات مطابقة للفلاتر." />
         ) : (
           <div className="tp-chapters__list">{filteredCourses.map(renderCourseRow)}</div>
         )}
@@ -1152,7 +1178,11 @@ export function ChaptersView() {
 
       <details className="tp-chapters__maintenance">
         <summary className="tp-chapters__disclosure">
-          <span>انتقال الدورة الصيفية ودورة الإعفاء إلى الفصل الثاني</span>
+          <span className="tp-chapters__maintenance-title">
+            <Repeat className="size-4 text-primary" aria-hidden="true" />
+            قواعد الانتقال
+          </span>
+          <span className="tp-chapters__maintenance-hint">انتقال الدورة الصيفية ودورة الإعفاء إلى الفصل الثاني</span>
           <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
         </summary>
         <div className="space-y-3 pt-3">
@@ -1205,7 +1235,7 @@ export function ChaptersView() {
                   id="chapter-name"
                   value={chapterNameInput}
                   onChange={(event) => setChapterNameInput(event.target.value)}
-                  placeholder="مثلاً: الفصل الأول"
+                  placeholder="مثال: الفصل الأول"
                 />
               </div>
               <div className="space-y-2">
@@ -1279,7 +1309,7 @@ export function ChaptersView() {
                           value={row.chapter.id}
                           disabled={Boolean(existingLink)}
                         >
-                          {row.chapter.name} - {row.chapter.opportunities} فرص
+                          {row.chapter.name} - {opportunityCount(row.chapter.opportunities)}
                           {existingLink
                             ? existingLink.active
                               ? " — مرتبط ومفعّل"
@@ -1353,7 +1383,8 @@ export function ChaptersView() {
           <div className="tp-form-dialog__body">
           {editChapterDialog.row ? (
             <div className="rounded-xl border bg-muted/25 p-3 text-xs text-muted-foreground">
-              مرتبط بـ {editChapterDialog.row.counts.linkedCourses} دورة · مفعل
+              مرتبط بـ {editChapterDialog.row.counts.linkedCourses}{" "}
+              {countNoun(editChapterDialog.row.counts.linkedCourses, "دورات", "دورة")} · مفعل
               بـ {editChapterDialog.row.counts.activeLinks} · سجلات فرص{" "}
               {editChapterDialog.row.counts.opportunityLogs}
             </div>
@@ -1448,7 +1479,8 @@ export function ChaptersView() {
                 )}
               </div>
               <p className="rounded-xl border border-primary/20 bg-primary/5 p-3 text-xs leading-6 text-muted-foreground">
-                الفصل مفعل في {chapterSyncDialog.preview.activeCourses} دورة.
+                الفصل مفعل في {chapterSyncDialog.preview.activeCourses}{" "}
+                {countNoun(chapterSyncDialog.preview.activeCourses, "دورات", "دورة")}.
                 المزامنة تعيد بناء baseOpportunities من الفصل الحقيقي ثم تعيد
                 احتساب الخصومات والنجاح من السجلات، لذلك لا تمسح الخصومات
                 الصحيحة ولا تعيدها عشوائياً. المؤرشفون (
@@ -1537,10 +1569,10 @@ export function ChaptersView() {
                   key={course.courseId}
                   className="rounded-xl border bg-muted/20 p-3 text-xs leading-6"
                 >
-                  <b>{course.courseName}</b>: {course.students.total} طالب — نشط{" "}
+                  <b>{course.courseName}</b>: {studentCount(course.students.total)} — نشط{" "}
                   {course.students.active}، مفصول {course.students.dismissed}،
                   مؤرشف {course.students.archived}. الفصل النشط حالياً:{" "}
-                  {course.currentActiveChapters.join("، ") || "ماكو"}.
+                  {course.currentActiveChapters.join("، ") || "لا يوجد"}.
                 </div>
               ))}
               <p className="rounded-xl border border-primary/20 bg-primary/5 p-3 text-xs leading-6 text-muted-foreground">

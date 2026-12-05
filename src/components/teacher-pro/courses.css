@@ -18,6 +18,8 @@
 .tp-courses__grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  /* Each card keeps its own height: opening one never stretches its neighbour. */
+  align-items: start;
   gap: 0.5rem;
   min-inline-size: 0;
 }
@@ -113,6 +115,23 @@
   min-inline-size: 0;
 }
 
+/* One size for card buttons on «الدورات» and «الفصول»: 2.5rem high, like «⋯». */
+.tp-course-card__actions > [data-slot="button"] {
+  min-block-size: 2.5rem;
+  padding-inline: 0.875rem;
+  font-size: 0.8125rem;
+}
+
+/* «نشطة للتسجيل»: a step bigger and a firmer green than the other badges. */
+.tp-course-card__header .tp-course-card__status {
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.tp-course-card__status[data-active] {
+  border-color: color-mix(in srgb, var(--status-success-vivid) 45%, var(--status-success-border));
+  color: var(--status-success-fg);
+}
+
 .tp-course-card__warnings,
 .tp-courses__error {
   display: grid;
@@ -127,6 +146,51 @@
 }
 .tp-courses__error > button {
   justify-self: start;
+}
+
+/* «3 أنظمة دراسة بلا مواقع · عرض»: one line; the list opens under it. */
+.tp-course-card__warnings {
+  gap: 0.35rem;
+  padding: 0.5rem 0.75rem;
+}
+.tp-course-card__warning-line {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+}
+.tp-course-card__warning-line > svg {
+  flex: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+.tp-course-card__warning-line > p {
+  flex: 1 1 auto;
+  margin: 0;
+}
+.tp-course-card__warning-toggle {
+  flex: none;
+  min-block-size: 2rem;
+  padding-inline: 0.25rem;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.tp-course-card__warning-toggle:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 0.375rem;
+}
+.tp-course-card__warning-list {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding-inline-start: 1.5rem;
+  list-style: disc;
+  font-size: 0.78rem;
 }
 
 .tp-course-card__details {
@@ -267,6 +331,25 @@
   color: var(--status-warning-fg);
 }
 
+/* Narrow cards: the chips stay on one line and scroll instead of leaving one alone below. */
+@container course-row (max-width: 30rem) {
+  .tp-course-card__chips {
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .tp-course-card__chips::-webkit-scrollbar {
+    display: none;
+  }
+  .tp-course-card__chips > li {
+    flex: none;
+    padding: 0.05rem 0.45rem;
+    font-size: 0.6875rem;
+  }
+}
+
 /* «إعدادات الدورة» window */
 .tp-course-settings-dialog :where(p, dt, dd, span, li, h4) {
   min-inline-size: 0;
@@ -309,10 +392,37 @@
   color: var(--muted-foreground);
 }
 
+/* «الطلاب والامتحانات»: small tiles, the number on top and its name under it. */
 .tp-course-settings .tp-course-card__facts {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
-  gap: 0.4rem 1.25rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
   margin: 0;
+}
+.tp-course-settings .tp-course-card__facts > div {
+  flex-direction: column-reverse;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  min-inline-size: 0;
+  padding: 0.6rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--card);
+  text-align: center;
+}
+.tp-course-settings .tp-course-card__facts dt {
+  font-size: 0.78rem;
+}
+.tp-course-settings .tp-course-card__facts dd {
+  font-size: 1rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 400px) {
+  .tp-course-settings .tp-course-card__facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* The page's list: full width, cards two by two when there is room. */
@@ -342,4 +452,13 @@
   border-color: var(--status-warning-border);
   background: var(--status-warning-bg);
   color: var(--status-warning-fg);
+}
+
+/* «تصفية»: one field, so a small panel sized to it instead of a full-width box. */
+.tp-courses-page .tp-list-panel {
+  grid-template-columns: minmax(0, 16rem);
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  padding: 0.6rem 0.75rem;
+  border-style: solid;
 }

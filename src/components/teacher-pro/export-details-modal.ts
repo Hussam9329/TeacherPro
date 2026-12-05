@@ -340,7 +340,7 @@ export const DETAILS_MODAL_JS = `
       suggestionsEl.innerHTML = '';
       suggestionsEl.classList.remove('open');
       searchInput.setAttribute('aria-expanded', 'false');
-      hintEl.textContent = 'ماكو طلاب مطابقون لهذا البحث.';
+      hintEl.textContent = 'لا يوجد طلاب مطابقون لهذا البحث.';
       return;
     }
     var html = '';
@@ -525,7 +525,7 @@ export const DETAILS_MODAL_JS = `
           + mobileCell('الأثر على الفرص', esc(effectText), 'tp-result-effect', deltaChip(g.delta, gradeCat))
           + '</tr>';
       }).join('');
-      if (!data.grades || !data.grades.length) gradesBody.innerHTML += '<tr class="tp-empty-row" role="row"><td colspan="4" role="cell">ماكو امتحانات لعرضها في هذه النسخة.</td></tr>';
+      if (!data.grades || !data.grades.length) gradesBody.innerHTML += '<tr class="tp-empty-row" role="row"><td colspan="4" role="cell">لا توجد امتحانات لعرضها في هذه النسخة.</td></tr>';
     }
     if (!overlay.classList.contains('open')) {
       previouslyFocusedElement = document.activeElement;

@@ -75,7 +75,9 @@
 .tp-list-chip[data-tone="muted"] { --tone: var(--tp-text-muted); --tone-tint: var(--tp-muted-tint); --tone-solid: var(--tp-text-muted); --tone-on: var(--card); }
 .tp-list-chip:hover { border-color: color-mix(in srgb, var(--tone) 55%, var(--tp-border)); background: var(--tp-panel); }
 .tp-list-chip:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--tp-focus); }
-.tp-list-chip[aria-pressed="true"] { border-color: var(--tone); background: var(--tone-tint); box-shadow: inset 0 0 0 1px var(--tone); }
+/* The chosen filter looks the same on every page: a dark fill with a light
+   count; its status colour stays on the dot only. */
+.tp-list-chip[aria-pressed="true"] { border-color: var(--tp-primary); background: var(--tp-primary); color: var(--tp-on-primary); }
 .tp-list-chip__dot { inline-size: 0.6rem; block-size: 0.6rem; border-radius: 50%; background: var(--tone); box-shadow: 0 0 8px color-mix(in srgb, var(--tone) 55%, transparent); }
 .tp-list-chip__count {
   min-inline-size: 1.9rem;
@@ -87,7 +89,7 @@
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
-.tp-list-chip[aria-pressed="true"] .tp-list-chip__count { background: var(--tone-solid); color: var(--tone-on); }
+.tp-list-chip[aria-pressed="true"] .tp-list-chip__count { background: color-mix(in srgb, var(--tp-on-primary) 18%, transparent); color: var(--tp-on-primary); }
 
 /* Filters that are on: one tap removes each. */
 .tp-list-active { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; list-style: none; min-inline-size: 0; }
@@ -175,7 +177,6 @@
 
 .tp-rcards { display: grid; gap: 1rem; margin: 0; padding: 0; list-style: none; }
 .tp-rcard {
-  --rcard-leaf: var(--status-success-bg);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -184,14 +185,11 @@
   padding: 1.125rem 1.125rem 0.875rem;
   border: 1px solid color-mix(in srgb, var(--tp-border) 70%, transparent);
   border-radius: 1.375rem;
-  /* The soft leaf in the far corner. */
-  background:
-    radial-gradient(ellipse 12rem 9rem at 0 0, color-mix(in srgb, var(--rcard-leaf) 55%, transparent) 0 60%, transparent 61%),
-    var(--tp-surface);
+  background: var(--tp-surface);
   box-shadow: 0 10px 30px -18px color-mix(in srgb, var(--tp-text) 28%, transparent);
 }
-.tp-rcard[data-tone="danger"] { --rcard-leaf: var(--status-danger-bg); border-color: color-mix(in srgb, var(--status-danger-border) 70%, transparent); }
-.tp-rcard[data-muted="true"] { --rcard-leaf: var(--muted); background-color: color-mix(in srgb, var(--muted) 40%, var(--tp-surface)); }
+.tp-rcard[data-tone="danger"] { border-color: color-mix(in srgb, var(--status-danger-border) 70%, transparent); }
+.tp-rcard[data-muted="true"] { background-color: color-mix(in srgb, var(--muted) 40%, var(--tp-surface)); }
 
 /* Head */
 .tp-rcard__head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; min-inline-size: 0; }

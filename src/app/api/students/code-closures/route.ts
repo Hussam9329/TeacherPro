@@ -159,6 +159,6 @@ export async function GET(req: NextRequest) {
       generatedAt: new Date().toISOString(),
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    return routeErrorResponse(error, "تعذر تحميل قائمة اغلاق الكودات.");
+    return routeErrorResponse(error, "تعذر تحميل قائمة إغلاق الكودات.");
   }
 }

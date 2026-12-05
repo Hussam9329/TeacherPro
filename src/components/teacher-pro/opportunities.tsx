@@ -26,7 +26,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { toast } from "@/lib/user-toast";
-import { formatAppDate, toLatinDigits, arabicCount, studentCount } from "@/lib/format";
+import { formatAppDate, formatAppNumber, toLatinDigits, arabicCount, studentCount } from "@/lib/format";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useActionLock } from "@/hooks/use-action-lock";
 import { DEFAULT_MANUAL_RESTORATION_REASON, manualRestorationAmount } from "@/lib/manual-restoration";
@@ -42,12 +42,12 @@ import {
 } from "./export-dialog";
 import { StudentProfileDialog } from "./student-profile-dialog";
 import { BonusTracePanel } from "./bonus-trace-panel";
-import { StaleRecordsDialog } from "./stale-records-dialog";
+import { StaleRecordsDialog, useCanCheckStaleRecords } from "./stale-records-dialog";
 import { PledgeChip } from "./pledge-chip";
 import { PledgeListDialog } from "./pledge-list-dialog";
 import type { StudentPledgeSummary } from "@/lib/pledge-limit";
 import { STAFF_ROW_ICONS, staffRowNote } from "./opportunity-row-icons";
-import { BookOpen, Building2, CalendarDays, ChevronDown, ChevronRight, CircleMinus, CirclePlus, Clock, FileText, Folder, GraduationCap, MessageCircle, Phone, RotateCcw, Send, Target, User } from "lucide-react";
+import { BookOpen, Building2, CalendarDays, ChevronDown, ChevronRight, CircleMinus, CirclePlus, Clock, Download, FileText, Folder, GraduationCap, Handshake, MessageCircle, Phone, RotateCcw, Send, ShieldCheck, Target, User } from "lucide-react";
 
 import { FormDialogHero } from "./form-dialog";
 import { EmptyState, ErrorState, LoadingState, ListPagination } from "./ui-kit";
@@ -135,6 +135,10 @@ export function OpportunitiesView() {
   // A failed load is shown as such, not as «لا يوجد طلاب مطابقون».
   const [studentsError, setStudentsError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [pledgeListOpen, setPledgeListOpen] = useState(false);
+  const [staleRecordsOpen, setStaleRecordsOpen] = useState(false);
+  const canCheckStaleRecords = useCanCheckStaleRecords();
   const syncKey = useTeacherProSyncKey([
     "opportunities",
     "opportunity-logs",
@@ -382,7 +386,7 @@ export function OpportunitiesView() {
     : "كل أعداد الفرص";
   const databaseStatValue = (value: number | undefined) => {
     if (databaseStatsLoading && !databaseStats) return "…";
-    return value ?? "—";
+    return value == null ? "—" : formatAppNumber(value);
   };
   const filteredStats = databaseStats?.filtered;
   const statusCounts = databaseStats?.statusCounts;
@@ -539,7 +543,7 @@ export function OpportunitiesView() {
 
   const handleBulkAction = runActionLocked(async () => {
     if (!bulkTargetCount) {
-      toast.error("ماكو طلاب مؤهلون بعد تطبيق الفلاتر والاستثناءات الحالية");
+      toast.error("لا يوجد طلاب مؤهلون بعد تطبيق الفلاتر والاستثناءات الحالية");
       return;
     }
     if (!bulkReason.trim()) {
@@ -729,7 +733,8 @@ export function OpportunitiesView() {
   };
 
   return (
-    <div className="tp-opportunities-page tp-list">
+    // On a phone the status chips stay one row that scrolls sideways.
+    <div className="tp-opportunities-page tp-list max-sm:[&_.tp-list-chips]:flex-nowrap max-sm:[&_.tp-list-chips]:overflow-x-auto max-sm:[&_.tp-list-chips]:overscroll-x-contain max-sm:[&_.tp-list-chips]:[scrollbar-width:none] max-sm:[&_.tp-list-chip]:shrink-0">
       <ListToolbar
         label="البحث والتصفية في إدارة الفرص"
         search={
@@ -777,13 +782,26 @@ export function OpportunitiesView() {
                 },
               ]}
             />
+            {/* The less used actions, so the search line stays one row. */}
+            <RowActionsMenu
+              label="المزيد من إجراءات إدارة الفرص"
+              triggerText="المزيد"
+              actions={[
+                ...(canCheckStaleRecords
+                  ? [{ key: "stale", label: "فحص فرص الطلاب", icon: <ShieldCheck aria-hidden="true" />, onSelect: () => setStaleRecordsOpen(true) }]
+                  : []),
+                { key: "pledges", label: "قائمة التعهدات", icon: <Handshake aria-hidden="true" />, onSelect: () => setPledgeListOpen(true) },
+                { key: "export", label: "تصدير", icon: <Download aria-hidden="true" />, onSelect: () => setExportOpen(true) },
+              ]}
+            />
             <ExportDialog
+              open={exportOpen}
+              onOpenChange={setExportOpen}
               title="تصدير إدارة الفرص"
               fileName="opportunities"
               rows={opportunityExportRows}
               fetchRows={fetchOpportunityExportRows}
               columns={opportunityExportColumns}
-              triggerLabel="تصدير"
               fetchStudentDetails={fetchOpportunityStudentDetails}
               selectHtmlExams
               getRowId={(s) => String((s as Record<string, unknown>)?.id ?? "")}
@@ -793,8 +811,8 @@ export function OpportunitiesView() {
                   : null
               }
             />
-            <PledgeListDialog courseName={courseName} />
-            <StaleRecordsDialog courseName={courseName} onFixed={() => setRefreshKey((key) => key + 1)} />
+            <PledgeListDialog courseName={courseName} open={pledgeListOpen} onOpenChange={setPledgeListOpen} />
+            <StaleRecordsDialog courseName={courseName} onFixed={() => setRefreshKey((key) => key + 1)} open={staleRecordsOpen} onOpenChange={setStaleRecordsOpen} />
           </>
         }
         chips={[
@@ -872,7 +890,7 @@ export function OpportunitiesView() {
       ) : studentsError ? (
         <ErrorState message={studentsError} onRetry={() => setRefreshKey((key) => key + 1)} />
       ) : paged.length === 0 ? (
-        <EmptyState title="ماكو طلاب مطابقون للفلاتر الحالية" />
+        <EmptyState title="لا يوجد طلاب مطابقون للفلاتر الحالية" />
       ) : (
         <ul className="tp-scards" aria-label="فرص الطلاب">
           {paged.map((student) => {
@@ -978,7 +996,6 @@ export function OpportunitiesView() {
                         {bonusLabel}
                       </span>
                     ) : null}
-                    <PledgeChip pledges={student.pledges} showEmpty={dismissed} />
                     <div className="tp-scard__when">
                       <span className="tp-scard__when-icon" aria-hidden="true">
                         <CalendarDays />
@@ -1002,6 +1019,7 @@ export function OpportunitiesView() {
                         )}
                       </span>
                     </div>
+                    <PledgeChip pledges={student.pledges} showEmpty={dismissed} />
                   </div>
                   <div
                     className="tp-scard__ring"
@@ -1066,7 +1084,7 @@ export function OpportunitiesView() {
         onPageChange={setPage}
         disabled={studentsLoading}
         label="صفحات فرص الطلاب"
-        summary={<>صفحة <b>{page}</b> من <b>{totalPages}</b> · المعروض في الصفحة: <b>{paged.length}</b></>}
+        shown={paged.length}
       />
 
       {/* Recent Opportunity Logs */}
@@ -1077,7 +1095,7 @@ export function OpportunitiesView() {
         <CardContent>
           <div className="space-y-2 max-h-80 overflow-y-auto">
             {opportunityLogs.length === 0 ? (
-              <EmptyState compact icon={Target} title="ماكو حركات" />
+              <EmptyState compact icon={Target} title="لا توجد حركات" />
             ) : (
               opportunityLogs.slice(0, 20).map((log) => {
                 const student = students.find((s) => s.id === log.studentId);
@@ -1195,7 +1213,7 @@ export function OpportunitiesView() {
               {detailsLoading && !detailsData ? (
                 <LoadingState title="جاري تحميل سجل الطالب..." />
               ) : !detailsView || detailsView.rows.length === 0 ? (
-                <EmptyState compact icon={Target} title="ماكو امتحانات أو حركات لعرضها" />
+                <EmptyState compact icon={Target} title="لا توجد امتحانات أو حركات لعرضها" />
               ) : (
                 <>
                   <h3 className="tp-opp-report__title">

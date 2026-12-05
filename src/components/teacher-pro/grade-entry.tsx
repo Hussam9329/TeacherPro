@@ -1781,7 +1781,7 @@ export function GradeEntryView() {
   const handleClearAbsentGrades = runClearAbsentGradesLocked(async () => {
     if (!selectedExam) return;
     if (absentGradesForSelectedExam.length === 0) {
-      toast.info("ماكو حالات غياب قابلة للإلغاء للطلاب النشطين");
+      toast.info("لا توجد حالات غياب قابلة للإلغاء للطلاب النشطين");
       return;
     }
 
@@ -1865,14 +1865,14 @@ export function GradeEntryView() {
       emitGradeEntryServerSync("grade-entry-clear-absent");
       toast.success(`تم إلغاء حالة غائب من ${studentCount(removedCount)}`);
     } else {
-      toast.info("ماكو حالات غياب قابلة للإلغاء للطلاب النشطين");
+      toast.info("لا توجد حالات غياب قابلة للإلغاء للطلاب النشطين");
     }
   };
 
   const handleMarkAllMissingAsAbsent = () => {
     if (!selectedExam) return;
     if (missingExamStudentsBeforeProtection.length === 0) {
-      toast.info("ماكو طلاب بدون حالة مسجلة لهذا الامتحان");
+      toast.info("لا يوجد طلاب بدون حالة مسجلة لهذا الامتحان");
       return;
     }
     setPendingConfirm({
@@ -2306,7 +2306,7 @@ export function GradeEntryView() {
           />
         ) : !gradeSmartNotesLoading && gradeSmartNotesTotal === 0 ? (
           <p className="tp-grade-smart-empty" data-grade-smart-empty="true">
-            ماكو درجات تحتاج مراجعة لهذا الامتحان.
+            لا توجد درجات تحتاج مراجعة لهذا الامتحان.
           </p>
         ) : null)}
 

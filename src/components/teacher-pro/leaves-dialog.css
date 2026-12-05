@@ -91,33 +91,23 @@ a.tp-leave-card__tg:hover { border-color: transparent; background: var(--status-
 a.tp-leave-card__tg:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--tp-focus); }
 .tp-leave-card__tg[data-plain="true"] { z-index: auto; border-color: var(--tp-border); background: transparent; color: var(--tp-text-muted); font-weight: 650; }
 
-/* The open tile: the sign that the card opens the student's leaves */
+/* The open sign: a small text button at the end of the card */
 .tp-leave-card__open {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas: "icon text" "icon hint";
+  display: inline-flex;
   align-items: center;
-  gap: 0.1rem 0.7rem;
-  padding: 0.75rem 0.95rem;
+  gap: 0.25rem;
+  margin-inline-start: auto;
+  padding: 0.35rem 0.7rem;
   border: 1px solid var(--tp-border);
-  border-radius: 1.1rem;
+  border-radius: 0.7rem;
   background: var(--tp-panel);
   color: var(--tp-text);
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
-.tp-leave-card__open-icon {
-  grid-area: icon;
-  display: grid;
-  place-items: center;
-  inline-size: 2.5rem;
-  block-size: 2.5rem;
-  border-radius: 50%;
-  background: var(--tp-primary);
-  color: var(--tp-on-primary);
-}
-.tp-leave-card__open-icon svg { inline-size: 1.25rem; block-size: 1.25rem; }
-.tp-leave-card__open-text { grid-area: text; font-size: 0.92rem; font-weight: 850; }
-.tp-leave-card__open-hint { grid-area: hint; color: var(--tp-text-muted); font-size: 0.72rem; font-weight: 650; }
+.tp-leave-card__open svg { flex-shrink: 0; inline-size: 1rem; block-size: 1rem; }
 .tp-leave-card:has(> .tp-modal__card-open):hover .tp-leave-card__open,
 .tp-leave-card:has(> .tp-modal__card-open:focus-visible) .tp-leave-card__open { border-color: var(--tp-primary); background: var(--tp-primary-tint); }
 
@@ -311,22 +301,16 @@ a.tp-leave-card__tg:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--t
 .tp-leaves__covered > summary { color: var(--tp-text); font-size: 0.82rem; font-weight: 700; cursor: pointer; }
 .tp-leaves__covered ul { display: grid; gap: 0.3rem; max-height: 14rem; margin: 0.4rem 0 0; padding: 0; overflow-y: auto; list-style: none; }
 .tp-leaves__covered li { padding: 0.4rem 0.6rem; border-radius: 0.55rem; background: var(--tp-surface); font-size: 0.82rem; overflow-wrap: anywhere; }
+/* The two folding lines: the app's chevron instead of the browser's triangle, turned when open */
+:is(.tp-leaves__extra, .tp-leaves__covered) > summary { display: flex; align-items: center; gap: 0.4rem; list-style: none; }
+:is(.tp-leaves__extra, .tp-leaves__covered) > summary::-webkit-details-marker { display: none; }
+.tp-leaves__summary-chevron { flex-shrink: 0; inline-size: 1rem; block-size: 1rem; transition: transform 0.15s ease; }
+:is(.tp-leaves__extra, .tp-leaves__covered)[open] > summary .tp-leaves__summary-chevron { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) {
+  .tp-leaves__summary-chevron { transition: none; }
+}
 
 .tp-leaves__student-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-
-@container (min-width: 44rem) {
-  .tp-leave-card__body { grid-template-columns: minmax(0, 1fr) 11.5rem; }
-  .tp-leave-card__open {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "icon" "text" "hint";
-    justify-items: center;
-    align-content: center;
-    gap: 0.3rem;
-    text-align: center;
-  }
-  .tp-leave-card__open-icon { inline-size: 3rem; block-size: 3rem; }
-  .tp-leave-card__open-icon svg { inline-size: 1.45rem; block-size: 1.45rem; }
-}
 
 @container (max-width: 30rem) {
   .tp-leave-card { padding: 0.85rem; }

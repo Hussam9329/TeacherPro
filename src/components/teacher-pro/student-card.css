@@ -10,9 +10,11 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 23rem), 1fr));
   gap: 1rem;
 }
+/* Closed cards in a row share one height, so their footers line up; once a
+   card opens its details or history, the others keep their own height. */
+.tp-scards:has(.tp-scard__action[aria-expanded="true"]) { align-items: start; }
 
 .tp-scard {
-  --scard-tint: var(--status-success-bg);
   container: scard / inline-size;
   position: relative;
   display: flex;
@@ -22,14 +24,9 @@
   padding: 1.125rem 1.125rem 0.75rem;
   border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
   border-radius: 1.375rem;
-  /* The soft leaf in the far corner, as a background so nothing is clipped (the «⋯» menu opens over the card's edge). */
-  background:
-    radial-gradient(ellipse 12rem 9rem at 0 0, color-mix(in srgb, var(--scard-tint) 55%, transparent) 0 60%, transparent 61%),
-    var(--card);
+  background: var(--card);
   box-shadow: 0 10px 30px -18px color-mix(in srgb, var(--foreground) 28%, transparent);
 }
-.tp-scard[data-status="dismissed"] { --scard-tint: var(--status-danger-bg); }
-.tp-scard[data-status="archived"] { --scard-tint: var(--muted); }
 
 .tp-scard :where(h3, p, span, a, li, dd, b, small) { min-inline-size: 0; overflow-wrap: anywhere; }
 .tp-scard [data-tone="muted"] { --tone: var(--sig-archived, #9ca59f); --tone-ink: var(--muted-foreground); --tone-tint: var(--muted); --tone-line: var(--border); }
@@ -151,7 +148,8 @@
 .tp-scard__contact-label { color: var(--muted-foreground); font-size: 0.72rem; min-inline-size: 4.5rem; }
 .tp-scard__contact { color: var(--foreground); font-weight: 600; text-decoration: none; }
 .tp-scard__contact:hover { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
-.tp-scard__contact-row .tp-tg-edit__open:not([data-labelled]) { inline-size: 1.75rem; block-size: 1.75rem; margin-inline-start: auto; border-color: transparent; background: transparent; }
+/* The pen sits right after its value. */
+.tp-scard__contact-row .tp-tg-edit__open:not([data-labelled]) { inline-size: 1.75rem; block-size: 1.75rem; border-color: transparent; background: transparent; }
 .tp-scard__contact-row .tp-tg-edit__open[data-labelled] { border: 0; padding: 0; background: none; color: var(--muted-foreground); font-weight: 500; font-size: 0.75rem; }
 
 /* Footer */
@@ -228,6 +226,15 @@
 /* A short note row (e.g. the dismissal note and its edit). */
 .tp-scard__memo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; min-inline-size: 0; font-size: 0.82rem; }
 .tp-scard__memo-label { color: var(--muted-foreground); font-size: 0.75rem; font-weight: 600; }
+/* «إضافة ملاحظة»: a small text button in the brand gold, with its pen. */
+.tp-scard__memo .tp-scard__memo-add {
+  gap: 0.35rem; min-block-size: 1.9rem; padding-inline: 0.65rem;
+  border: 1px solid color-mix(in srgb, var(--tp-gold) 45%, transparent); border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--tp-gold) 12%, var(--card));
+  color: var(--tp-gold-ink); font-size: 0.78rem; font-weight: 700;
+}
+.tp-scard__memo .tp-scard__memo-add:hover { background: color-mix(in srgb, var(--tp-gold) 22%, var(--card)); color: var(--tp-gold-ink); }
+.tp-scard__memo .tp-scard__memo-add svg { inline-size: 0.9rem; block-size: 0.9rem; }
 
 /* «التعهدات 1/2» with the pledge dates; wraps on a narrow card. */
 .tp-pledge-chip { flex-wrap: wrap; white-space: normal; row-gap: 0.15rem; }

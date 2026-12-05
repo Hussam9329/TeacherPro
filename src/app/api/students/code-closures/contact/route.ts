@@ -28,7 +28,7 @@ export async function PUT(req: NextRequest) {
   if (!studentId || studentId.length > 128) return validationError("تعذر تحديد الطالب المطلوب.");
   if (!stepName) return validationError("إجراء التواصل غير صحيح.");
   if (typeof epoch !== "number" || !Number.isSafeInteger(epoch) || epoch < 0) {
-    return validationError("حدّث قائمة اغلاق الكودات ثم أعد المحاولة.", 409);
+    return validationError("حدّث قائمة إغلاق الكودات ثم أعد المحاولة.", 409);
   }
   const step = STEPS[stepName];
 

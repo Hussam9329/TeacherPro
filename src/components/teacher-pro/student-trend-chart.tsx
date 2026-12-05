@@ -60,7 +60,9 @@ const SERIES = [
 ] as const;
 
 const HEIGHT = 280;
-const PAD = { top: 16, right: 16, bottom: 34, left: 40 };
+// Read right to left: the oldest day on the right, today on the left, and the
+// numbers of the axis on the right. The far side keeps room for half a date.
+const PAD = { top: 16, right: 40, bottom: 34, left: 36 };
 
 export function StudentTrendChart({
   syncKey,
@@ -76,6 +78,9 @@ export function StudentTrendChart({
   const [error, setError] = useState("");
   const [width, setWidth] = useState(0);
   const [hover, setHover] = useState<number | null>(null);
+  // On a phone the plot is too narrow to read: the period's three totals show
+  // instead, and the plot opens on request.
+  const [plotOpen, setPlotOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement | null>(null);
   const beginRequest = useLatestRequest();
   const gradientId = useId().replace(/:/g, "");
@@ -137,7 +142,7 @@ export function StudentTrendChart({
     const innerWidth = Math.max(1, width - PAD.left - PAD.right);
     const innerHeight = HEIGHT - PAD.top - PAD.bottom;
     const dailyTicks = niceAxis(Math.max(...days.map((day) => Math.max(day.registrations, day.dismissals, day.archivals))));
-    const x = (index: number) => PAD.left + (days.length === 1 ? innerWidth / 2 : (index / (days.length - 1)) * innerWidth);
+    const x = (index: number) => PAD.left + innerWidth - (days.length === 1 ? innerWidth / 2 : (index / (days.length - 1)) * innerWidth);
     const yDaily = (value: number) => PAD.top + innerHeight - (value / dailyTicks[dailyTicks.length - 1]) * innerHeight;
     const lines = SERIES.map((series) => {
       const points = days.map((day, index) => [x(index), yDaily(day[series.key])] as [number, number]);
@@ -160,7 +165,7 @@ export function StudentTrendChart({
   const onPointerMove = (event: PointerEvent<SVGSVGElement>) => {
     if (!chart || days.length === 0) return;
     const rect = event.currentTarget.getBoundingClientRect();
-    const position = event.clientX - rect.left - PAD.left;
+    const position = PAD.left + chart.innerWidth - (event.clientX - rect.left);
     const index = days.length === 1 ? 0 : Math.round((position / chart.innerWidth) * (days.length - 1));
     setHover(Math.min(days.length - 1, Math.max(0, index)));
   };
@@ -176,6 +181,8 @@ export function StudentTrendChart({
     { registrations: 0, dismissals: 0, archivals: 0 },
   );
   const rangeLabel = STUDENT_TREND_RANGES.find((item) => item.value === range)?.label || "";
+  const noEvents = days.length > 0 && totals.registrations + totals.dismissals + totals.archivals === 0;
+  const longest = STUDENT_TREND_RANGES[STUDENT_TREND_RANGES.length - 1];
   const summary = latest
     ? `${rangeLabel}: ${totals.registrations} تسجيل جديد، ${totals.dismissals} مفصول، ${totals.archivals} مؤرشف، و${latest.active} طالب نشط اليوم.`
     : "";
@@ -197,7 +204,23 @@ export function StudentTrendChart({
         </Select>
       </header>
 
-      <div ref={boxRef} className="tp-trend__plot" dir="ltr" aria-busy={loading}>
+      {days.length > 0 ? (
+        <ul className="tp-trend__totals" aria-label={`مجموع ${rangeLabel}`}>
+          {SERIES.slice().reverse().map((series) => (
+            <li key={series.key}>
+              <span className="tp-trend__totals-value" data-zero={totals[series.key] === 0 || undefined}>{totals[series.key].toLocaleString("en-US")}</span>
+              <span className="tp-trend__totals-label">{series.label}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {days.length > 0 ? (
+        <button type="button" className="tp-trend__toggle" aria-expanded={plotOpen} onClick={() => setPlotOpen((open) => !open)}>
+          {plotOpen ? "إخفاء الرسم البياني" : "عرض الرسم البياني"}
+        </button>
+      ) : null}
+
+      <div ref={boxRef} className="tp-trend__plot" dir="ltr" aria-busy={loading} data-open={plotOpen || days.length === 0 || undefined}>
         {error && !trend ? (
           <div className="tp-trend__message" dir="rtl" role="alert">
             <p>{error}</p>
@@ -228,7 +251,7 @@ export function StudentTrendChart({
               {chart.dailyTicks.map((tick) => (
                 <g key={`d-${tick}`}>
                   <line className="tp-trend__grid" x1={PAD.left} x2={PAD.left + chart.innerWidth} y1={chart.yDaily(tick)} y2={chart.yDaily(tick)} />
-                  <text className="tp-trend__tick" x={PAD.left - 8} y={chart.yDaily(tick)} textAnchor="end" dominantBaseline="middle">{tick}</text>
+                  <text className="tp-trend__tick" x={PAD.left + chart.innerWidth + 8} y={chart.yDaily(tick)} textAnchor="start" dominantBaseline="middle">{tick}</text>
                 </g>
               ))}
               {days.map((_, index) => (
@@ -257,6 +280,17 @@ export function StudentTrendChart({
               ) : null}
             </svg>
 
+            {noEvents && !loading ? (
+              <div className="tp-trend__quiet" dir="rtl" role="status">
+                <p className="tp-trend__quiet-title">لا توجد حركة في هذه الفترة</p>
+                {range !== longest.value ? (
+                  <button type="button" className="tp-trend__quiet-action" onClick={() => setRange(longest.value)}>
+                    عرض «{longest.label}»
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+
             {hover !== null && hovered ? (
               <div
                 className="tp-trend__tooltip"
@@ -279,7 +313,7 @@ export function StudentTrendChart({
             ) : null}
           </>
         ) : (
-          <div className="tp-trend__message" dir="rtl">{loading ? "جاري تحميل الإحصائيات…" : "ماكو بيانات لهذه الفترة."}</div>
+          <div className="tp-trend__message" dir="rtl">{loading ? "جاري تحميل الإحصائيات…" : "لا توجد بيانات لهذه الفترة."}</div>
         )}
       </div>
 

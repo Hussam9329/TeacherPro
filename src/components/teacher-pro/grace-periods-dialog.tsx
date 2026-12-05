@@ -669,7 +669,7 @@ export function GracePeriodsDialog({ open, onOpenChange, canManage }: Props) {
                 {searchError && <p role="alert" className="tp-modal__error"><AlertCircle aria-hidden="true" />{searchError}</p>}
                 {loadError && <p role="alert" className="tp-modal__error"><AlertCircle aria-hidden="true" />{loadError}</p>}
                 {trimmedQuery.length >= 2 && !searching && results.length === 0 && !searchError && (
-                  <p className="tp-modal__muted">ماكو طالب يطابق البحث.</p>
+                  <p className="tp-modal__muted">لا يوجد طالب يطابق البحث.</p>
                 )}
                 {results.length > 0 && (
                   <div className="tp-modal__section">
@@ -742,10 +742,10 @@ export function GracePeriodsDialog({ open, onOpenChange, canManage }: Props) {
                   <EmptyState
                     icon={CalendarClock}
                     title={listFilter === "current"
-                      ? "ماكو فترات سماح مستمرة."
+                      ? "لا توجد فترات سماح مستمرة."
                       : listFilter === "past"
-                        ? "ماكو فترات سماح منتهية."
-                        : "ماكو فترات سماح."}
+                        ? "لا توجد فترات سماح منتهية."
+                        : "لا توجد فترات سماح."}
                   />
                 )}
                 {list && list.periods.length > 0 && (
@@ -842,7 +842,7 @@ export function GracePeriodsDialog({ open, onOpenChange, canManage }: Props) {
                   <EmptyState
                     compact
                     icon={CalendarClock}
-                    title="ماكو فترة سماح حالية"
+                    title="لا توجد فترة سماح حالية"
                     action={canManage && !editor ? (
                       <Button type="button" onClick={startCreate} disabled={busy || Boolean(lock)} title={lock?.hint}>
                         <CalendarPlus className="size-4" aria-hidden="true" />إضافة فترة سماح
@@ -1046,7 +1046,7 @@ export function GracePeriodsDialog({ open, onOpenChange, canManage }: Props) {
               <section className="tp-modal__section" aria-labelledby="tp-grace-history">
                 <h3 id="tp-grace-history" className="tp-modal__title">الفترات السابقة</h3>
                 {historyPeriods.length === 0 ? (
-                  <EmptyState compact icon={CalendarClock} title="ماكو فترات سابقة." />
+                  <EmptyState compact icon={CalendarClock} title="لا توجد فترات سابقة." />
                 ) : (
                   <ul className="tp-grace__history">
                     {historyPeriods.map((period) => {

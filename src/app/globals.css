@@ -66,6 +66,9 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  /* The main action button: green-black by day, the brand gold at night. */
+  --color-action: var(--action);
+  --color-action-foreground: var(--action-foreground);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -213,6 +216,8 @@
   --popover-foreground: var(--tp-ink);
   --primary: var(--tp-ink);
   --primary-foreground: var(--tp-bg);
+  --action: var(--primary);
+  --action-foreground: var(--primary-foreground);
   --secondary: color-mix(in srgb, var(--tp-line) 60%, var(--tp-bg));
   --secondary-foreground: var(--tp-ink);
   --muted: color-mix(in srgb, var(--tp-line) 50%, var(--tp-bg));
@@ -292,6 +297,9 @@
   --popover-foreground: var(--tp-bg);
   --primary: var(--tp-bg);
   --primary-foreground: var(--tp-deep);
+  /* A cream button glares on the night page: the main action takes the gold. */
+  --action: var(--tp-soft);
+  --action-foreground: var(--tp-deep);
   --secondary: color-mix(in srgb, var(--tp-muted) 25%, var(--tp-ink));
   --secondary-foreground: var(--tp-bg);
   --muted: color-mix(in srgb, var(--tp-muted) 18%, var(--tp-ink));
@@ -405,6 +413,12 @@
   :where(button, input, select, textarea) {
     max-inline-size: 100%;
     font: inherit;
+  }
+
+  /* A hint, lighter than a typed value so the two are never confused. */
+  :where(input, textarea)::placeholder {
+    color: color-mix(in srgb, var(--muted-foreground) 65%, transparent);
+    opacity: 1;
   }
 
   :where(button, [role="button"]) {
@@ -524,10 +538,20 @@
   }
 
   .tp-login-title {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
     font-size: clamp(1.75rem, 5vw, 2.15rem);
     font-weight: 900;
     letter-spacing: -0.035em;
     line-height: 1.2;
+  }
+
+  /* The sidebar's logo tile beside the name. */
+  .tp-login-title__mark {
+    flex: none;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
   }
 
   .tp-login-subtitle {
@@ -573,13 +597,12 @@
     box-shadow: 0 12px 30px -18px color-mix(in srgb, var(--primary) 70%, transparent);
   }
 
+  /* A quiet line under the form, not a box that looks like a field. */
   .tp-login-help {
-    border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border));
-    border-radius: 1rem;
-    background: color-mix(in srgb, var(--primary) 6%, transparent);
-    padding: 0.75rem 0.9rem;
-    font-size: 0.75rem;
+    margin: 0;
+    font-size: 0.8125rem;
     line-height: 1.65rem;
+    text-align: center;
     color: var(--muted-foreground);
   }
 
@@ -805,9 +828,16 @@
     transform: translateY(0);
   }
 
-  .tp-readable-ui :is(a, button, input, textarea, select, [role="button"], [role="combobox"], [role="tab"]):focus-visible {
+  .tp-readable-ui :is(a, button, input[type="checkbox"], input[type="radio"], [role="button"], [role="tab"]):not([role="combobox"]):focus-visible {
     outline: 3px solid color-mix(in srgb, var(--ring) 78%, transparent);
     outline-offset: 3px;
+  }
+
+  /* Typing fields get a soft 2px gold edge, not the thick dark keyboard ring
+     (a dialog opens with its search field focused). */
+  .tp-readable-ui :is(input:not([type="checkbox"], [type="radio"]), textarea, select, [role="combobox"]):focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--tp-soft) 60%, transparent);
+    outline-offset: 1px;
   }
 
   #teacherpro-main-content {
@@ -820,7 +850,7 @@
       --muted-foreground: color-mix(in srgb, var(--foreground) 76%, var(--background));
     }
 
-    .tp-readable-ui :is(a, button, input, textarea, select, [role="button"], [role="combobox"], [role="tab"]):focus-visible {
+    .tp-readable-ui :is(a, button, input[type="checkbox"], input[type="radio"], [role="button"], [role="tab"]):not([role="combobox"]):focus-visible {
       outline-width: 4px;
     }
   }
@@ -1478,10 +1508,6 @@
     border-radius: 1.25rem;
   }
 
-  .tp-login-help {
-    padding: 0.7rem 0.8rem;
-  }
-
   .tp-loading-state {
     min-height: 0;
     padding: 0.875rem;
@@ -1596,7 +1622,6 @@
   }
 
   .tp-app-header__menu,
-  .tp-app-header__search,
   .tp-connection-badge {
     min-inline-size: 2.5rem;
     inline-size: 2.5rem;
@@ -1973,39 +1998,6 @@
     font-size: 0.8rem;
     font-weight: 650;
   }
-  .tp-app-header__search {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    flex: 0 1 30rem;
-    min-inline-size: 2.75rem;
-    min-block-size: 2.9rem;
-    margin-inline-end: auto;
-    padding-inline: 1.1rem 0.9rem;
-    border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--card) 70%, var(--muted));
-    box-shadow: inset 0 1px 2px color-mix(in srgb, var(--tp-deep) 6%, transparent);
-    color: var(--muted-foreground);
-    font-size: 0.85rem;
-    font-weight: 600;
-    cursor: text;
-    transition: border-color 150ms ease, box-shadow 150ms ease;
-  }
-  .tp-app-header__search:hover { border-color: var(--input); }
-  .tp-app-header__search:focus-visible { outline: none; box-shadow: var(--shadow-ring); }
-  .tp-app-header__search-text { flex: 1; min-inline-size: 0; overflow: hidden; text-align: start; text-overflow: ellipsis; white-space: nowrap; }
-  .tp-app-header__search-kbd {
-    display: none;
-    padding: 0.1rem 0.4rem;
-    border: 1px solid var(--border);
-    border-radius: 0.4rem;
-    background: var(--muted);
-    font-family: ui-monospace, monospace;
-    font-size: 0.65rem;
-  }
-  .tp-app-header__search-icon { flex: none; inline-size: 1.15rem; block-size: 1.15rem; }
-
   .tp-user-menu { position: relative; flex: none; }
   .tp-user-menu__trigger {
     display: inline-flex;
@@ -2054,14 +2046,25 @@
     z-index: 40;
     display: grid;
     gap: 0.25rem;
-    min-inline-size: 12rem;
-    padding: 0.45rem;
+    min-inline-size: 14.5rem;
+    padding: 0.4rem;
     border: 1px solid var(--border);
     border-radius: 1rem;
     background: var(--popover);
     color: var(--popover-foreground);
-    box-shadow: var(--shadow-soft);
+    box-shadow: var(--shadow-xl);
   }
+  /* Who is signed in, above the connection line. */
+  .tp-user-menu__who {
+    display: grid;
+    gap: 0.1rem;
+    margin-block-end: 0.15rem;
+    padding: 0.5rem 0.6rem 0.6rem;
+    border-block-end: 1px solid var(--border);
+    min-inline-size: 0;
+  }
+  .tp-user-menu__who-name { overflow-wrap: anywhere; font-size: 0.875rem; font-weight: 800; }
+  .tp-user-menu__who-meta { overflow-wrap: anywhere; color: var(--muted-foreground); font-size: 0.75rem; font-weight: 650; }
   .tp-user-menu__status { display: flex; align-items: center; gap: 0.45rem; margin: 0; padding: 0.4rem 0.55rem; color: var(--muted-foreground); font-size: 0.78rem; font-weight: 700; }
   .tp-user-menu__item {
     display: flex;
@@ -2085,13 +2088,6 @@
   }
   @media (min-width: 768px) {
     .tp-app-header__title { font-size: 1.6rem; }
-  }
-  @media (min-width: 1280px) {
-    .tp-app-header__search-kbd { display: inline; }
-  }
-  @media (max-width: 639px) {
-    .tp-app-header__search { flex: none; padding-inline: 0; justify-content: center; inline-size: 2.75rem; margin-inline-end: 0; }
-    .tp-app-header__search-text { display: none; }
   }
 
   @media (min-width: 1024px) {
@@ -2872,17 +2868,39 @@
   justify-content: flex-start;
   overflow-x: auto;
   overscroll-behavior-inline: contain;
-  border: 1px solid var(--border);
-  background: color-mix(in srgb, var(--background) 92%, transparent);
-  backdrop-filter: blur(10px);
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--background);
   scrollbar-width: thin;
 }
 
+/* Tabs look like the section tabs (.tp-section-group__item): pills. */
 .tp-accounts-page [role="tab"] {
   flex: 0 0 auto;
   min-width: max-content;
   white-space: nowrap;
   scroll-margin-inline: 1.5rem;
+  min-block-size: 2.75rem;
+  padding: 0.4rem 1rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 800;
+  box-shadow: none;
+}
+.tp-accounts-page [role="tab"]:hover { border-color: var(--primary); }
+.tp-accounts-page [role="tab"][data-state="active"] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: none;
 }
 
 /* A bar wider than the screen fades at the side that has more tabs, so the
@@ -2951,13 +2969,13 @@
    permission catalog the account holds. */
 .tp-account-card__bar {
   display: block;
-  block-size: 0.4rem;
+  block-size: 0.375rem;
   margin-block: 0.15rem 0.1rem;
   border-radius: 999px;
   background: color-mix(in srgb, var(--border) 70%, transparent);
   overflow: hidden;
 }
-.tp-account-card__bar > span { display: block; block-size: 100%; border-radius: inherit; background: var(--primary); }
+.tp-account-card__bar > span { display: block; block-size: 100%; border-radius: inherit; background: var(--status-success-solid); }
 
 /* A strip of counts (users, roles, permissions by kind). */
 .tp-account-stats {
@@ -3073,10 +3091,6 @@
 .tp-account-tech > summary:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 0.35rem; }
 .tp-account-tech > p { margin: 0.35rem 0 0; font-family: "JetBrains Mono", ui-monospace, monospace; text-align: left; overflow-wrap: anywhere; }
 
-.tp-accounts-page [role="tablist"] {
-  background: color-mix(in srgb, var(--background) 94%, transparent);
-}
-
 .tp-accounts-page [role="tabpanel"] > [data-slot="card"]:first-child {
   border-color: color-mix(in srgb, var(--primary) 20%, transparent);
 }
@@ -3134,6 +3148,11 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+@media (max-width: 639px) {
+  /* The time moves into the meta line on phones, so the third track goes. */
+  .tp-logs-row > details > summary,
+  .tp-logs-row__plain { grid-template-columns: auto minmax(0, 1fr); }
+}
 .tp-logs-row__details {
   display: grid;
   gap: 0.5rem;
@@ -3189,6 +3208,12 @@
   .tp-accounts-page [role="tablist"] {
     margin-inline: -0.25rem;
     padding-inline: 0.25rem;
+  }
+
+  .tp-accounts-page [role="tab"] {
+    min-block-size: 2.5rem;
+    padding: 0.3rem 0.8rem;
+    font-size: 0.8125rem;
   }
 }
 
@@ -3272,6 +3297,14 @@ tr[data-dismissed="true"] > td:first-child { box-shadow: inset -4px 0 0 var(--st
     radial-gradient(18rem 10rem at 0% 0%, color-mix(in srgb, var(--tp-gold) 18%, transparent), transparent 70%),
     linear-gradient(160deg, var(--tp-rail-top), var(--tp-rail-bottom));
   box-shadow: 0 18px 36px -24px var(--tp-deep);
+}
+/* At night the rail's green melts into the page: a warm gold tint and a thin gold rim keep the card first. */
+.dark .tp-dashboard__stat--total {
+  border-color: color-mix(in srgb, var(--tp-gold) 70%, transparent);
+  background:
+    radial-gradient(18rem 10rem at 0% 0%, color-mix(in srgb, var(--tp-gold) 14%, transparent), transparent 70%),
+    linear-gradient(135deg, color-mix(in srgb, var(--tp-gold) 16%, var(--tp-deep)), var(--tp-deep));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--tp-gold) 22%, transparent), 0 18px 36px -24px var(--tp-deep);
 }
 .tp-dashboard__stat--total .tp-dashboard__stat-icon {
   background: var(--tp-gold-gradient);
@@ -4221,11 +4254,23 @@ button.tp-today__item:focus-visible { outline: 2px solid var(--ring); outline-of
   background: var(--primary);
   color: var(--primary-foreground);
 }
-.tp-section-group__item[data-kind="action"]:not([aria-current="page"]) {
-  border-style: dashed;
-  color: var(--primary);
-}
 .tp-section-group__item:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+/* On a phone the tabs stay on one line and scroll sideways. */
+@media (max-width: 767px) {
+  .tp-section-group {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .tp-section-group::-webkit-scrollbar { display: none; }
+  .tp-section-group__item {
+    flex-shrink: 0;
+    padding: 0.35rem 0.85rem;
+    font-size: 0.8125rem;
+    white-space: nowrap;
+  }
+}
 
 /* «فرصة المكافأة: ليش تكافأ أو ما تكافأ؟» in «التفاصيل». */
 .tp-btrace { border: 1px solid var(--border); border-radius: 1rem; background: var(--card); }

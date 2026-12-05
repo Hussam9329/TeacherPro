@@ -135,7 +135,7 @@ export function arabicCount(count: number, one: string, two: string, few: string
   if (n === 1) return one;
   if (n === 2) return two;
   if (n >= 3 && n <= 10) return `${n} ${few}`;
-  return `${n} ${many}`;
+  return `${formatAppNumber(n)} ${many}`;
 }
 
 /** «طالب واحد / طالبين / 5 طلاب / 11 طالب», with an optional adjective that agrees. */
@@ -150,3 +150,10 @@ export function studentCount(count: number, adjective?: { one: string; two: stri
   );
 }
 
+/** A count as shown on screen: English digits with a thousands comma (2,820 · 60,005). */
+export function formatAppNumber(value: number | string | null | undefined): string {
+  const text = toLatinDigits(String(value ?? '')).replace(/,/g, '').trim();
+  const n = Number(text);
+  if (!text || !Number.isFinite(n)) return String(value ?? '');
+  return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+}

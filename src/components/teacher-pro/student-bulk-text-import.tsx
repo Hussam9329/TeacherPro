@@ -457,6 +457,15 @@ export function StudentBulkTextImportView() {
     !contextLoading &&
     Boolean(registerContext) &&
     (importPolicy === "valid-only" || summary.blockingRows === 0);
+  // Why «استيراد» is greyed out once the preview is done, shown beside it.
+  const importBlockedReason =
+    !previewDone || isPreviewing || isImporting || contextLoading
+      ? null
+      : summary.ready === 0
+        ? "الزر معطّل: لا توجد أسطر جاهزة للاستيراد."
+        : importPolicy === "fail-on-error" && summary.blockingRows > 0
+          ? "الزر معطّل حتى تُصحَّح الأسطر التي فيها خطأ، أو اختر «استيراد الصحيح فقط»."
+          : null;
 
   const contextRows = useMemo(
     () => registerContext?.rows || [],
@@ -630,7 +639,7 @@ export function StudentBulkTextImportView() {
         (courseRow.activeChapterCount || 0) === 0
       ) {
         warnings.push(
-          "ماكو فصل نشط لهذه الدورة؛ سيُسجل الطالب بدون فرص.",
+          "لا يوجد فصل نشط لهذه الدورة؛ سيُسجل الطالب بدون فرص.",
         );
       } else if (courseRow?.activeChapter && opportunities <= 0) {
         warnings.push(
@@ -870,7 +879,7 @@ export function StudentBulkTextImportView() {
       .map((row) => row.student);
 
     if (studentsToImport.length === 0) {
-      toast.error("ماكو أسطر جاهزة للاستيراد");
+      toast.error("لا توجد أسطر جاهزة للاستيراد");
       return;
     }
 
@@ -1064,14 +1073,13 @@ export function StudentBulkTextImportView() {
             <div className="tp-bulk-import__actions">
               <Button
                 type="button"
-                size="icon"
+                size="sm"
                 variant="outline"
-                className="size-8"
-                aria-label="إعدادات الاستخراج"
                 title="إعدادات الاستخراج"
                 onClick={telegram.openSettings}
               >
-                <Settings2 className="size-4" />
+                <Settings2 className="size-4" aria-hidden="true" />
+                الإعدادات
               </Button>
               <Button
                 type="button"
@@ -1282,14 +1290,19 @@ export function StudentBulkTextImportView() {
                 </ol>
 
                 <div className="tp-bulk-import__save-bar">
-                  <p className="text-xs leading-6 text-muted-foreground">
-                    {importPolicy === "valid-only"
-                      ? "سيتم استيراد الأسطر الجاهزة فقط."
-                      : "عند الضغط يجب أن تكون كل الأسطر سليمة، وإلا لن يبدأ الاستيراد."}
+                  <p
+                    id="bulk-import-note"
+                    className="text-xs leading-6 text-muted-foreground"
+                  >
+                    {importBlockedReason ??
+                      (importPolicy === "valid-only"
+                        ? "سيتم استيراد الأسطر الجاهزة فقط."
+                        : "عند الضغط يجب أن تكون كل الأسطر سليمة، وإلا لن يبدأ الاستيراد.")}
                   </p>
                   <Button
                     type="button"
                     disabled={!canImport}
+                    aria-describedby="bulk-import-note"
                     onClick={() => setConfirmOpen(true)}
                   >
                     <PlusCircle className="size-4" />

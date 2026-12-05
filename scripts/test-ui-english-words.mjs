@@ -18,6 +18,7 @@ const ALLOWED = new Set([
   "QR", "PDF", "Excel", "CSV", "HTML", "JSON", "WhatsApp", "Telegram",
   "admin", "username", "Ctrl", "TP", "TeacherPro", "BIO",
   "teacher.admin", // an example account name in the add-user window
+  "ali_hasan", // an example Telegram username in the add-student and edit-student forms
 ]);
 
 const dir = "src/components/teacher-pro";

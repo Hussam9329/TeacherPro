@@ -96,7 +96,7 @@ export function StudentRegistryStatusDialogs({
                     </ul>
                   ) : deleteImpact ? (
                     <div className="text-muted-foreground">
-                      ماكو علاقات مسجلة، ومع ذلك سيتم استخدام الأرشفة كسلوك
+                      لا توجد علاقات مسجلة، ومع ذلك سيتم استخدام الأرشفة كسلوك
                       آمن.
                     </div>
                   ) : (

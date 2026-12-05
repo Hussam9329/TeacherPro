@@ -125,6 +125,19 @@
   overflow-wrap: anywhere;
 }
 
+/* Pasted rows keep one student per line: a compact fixed-width face, no
+   wrapping, and the box scrolls sideways for long rows. The hint text
+   (placeholder) still wraps normally. */
+.tp-bulk-import__textarea:not(:placeholder-shown) {
+  overflow-x: auto;
+  font-family: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  font-size: 0.8125rem;
+  line-height: 1.7;
+  white-space: pre;
+  overflow-wrap: normal;
+  tab-size: 4;
+}
+
 .tp-bulk-import__textarea::placeholder {
   color: var(--muted-foreground);
 }

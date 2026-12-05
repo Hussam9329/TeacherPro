@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { LockKeyholeOpen, Radiation } from "lucide-react";
+import { LockKeyhole, LockKeyholeOpen } from "lucide-react";
 import { codeClosuresApi } from "@/lib/code-closures-client";
 import { canUseStudentCodeButtons, isStudentCodeClosed } from "@/lib/code-closure-contact";
 import { openMzCodePage } from "@/lib/code-closure-open";
@@ -21,9 +21,10 @@ export type StudentCodeButtonsStudent = {
 };
 
 /**
- * ☢️ «إغلاق الكود» and the green «فتح الكود» on every card of a dismissed
- * student, doing exactly what the «اغلاق الكودات» window does. ☢️ always
- * works (after its ✓ it only reopens the platform); the green one once closed.
+ * «إغلاق الكود» (a labelled pill) and the green «فتح الكود» on every card of a
+ * dismissed student, doing exactly what the «اغلاق الكودات» window does. The
+ * pill always works (after its ✓ it only reopens the platform); the green one
+ * once closed, and until then it reads «الكود مفتوح» as a status chip.
  * A student who is active again with the code still closed («رجعوا وكودهم
  * مغلق») keeps the green button alone, until it is pressed.
  */
@@ -44,7 +45,7 @@ export function StudentCodeButtons({ student }: { student: StudentCodeButtonsStu
   async function press(action: "close" | "open", button: Element) {
     if (!allowed || pending) return;
     openMzCodePage(student, action, button);
-    // ☢️ again on a closed code only reopens the platform; the close is already saved.
+    // «إغلاق الكود» again on a closed code only reopens the platform; the close is already saved.
     if (action === "close" && closed) return;
     setPending(true);
     setLocal({ saved, closed: action === "close" });
@@ -77,17 +78,19 @@ export function StudentCodeButtons({ student }: { student: StudentCodeButtonsStu
         aria-label={closed ? `كود ${student.name} مغلق — فتح المنصة مرة ثانية ونسخ رقم هاتفه` : `إغلاق كود ${student.name} على المنصة ونسخ رقم هاتفه`}
         title={!allowed ? "للأدمن والمشرف فقط" : closed ? "تم إغلاق الكود؛ اضغط مرة ثانية لفتح المنصة من جديد" : "إغلاق الكود: يفتح المنصة وينسخ رقم الطالب"}
       >
-        <Radiation aria-hidden="true" />
+        <LockKeyhole aria-hidden="true" />
+        <span>إغلاق الكود</span>
       </button>
       <button
         type="button"
         className="tp-code-buttons__open"
+        data-state={closed ? undefined : "open"}
         disabled={locked || !closed}
         onClick={(event) => void press("open", event.currentTarget)}
         aria-label={closed ? `فتح كود ${student.name} على المنصة ونسخ رقم هاتفه` : `كود ${student.name} مفتوح`}
         title={!allowed ? "للأدمن والمشرف فقط" : closed ? "فتح الكود: يفتح المنصة وينسخ رقم الطالب" : "الكود مفتوح"}
       >
-        <LockKeyholeOpen aria-hidden="true" />
+        {closed ? <LockKeyholeOpen aria-hidden="true" /> : <span>الكود مفتوح</span>}
       </button>
     </span>
   );

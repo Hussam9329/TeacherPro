@@ -503,15 +503,17 @@ export function CourseBuilderForm({
     <div className="tp-course-builder" data-step={step}>
       <ol className="tp-course-builder__steps" aria-label="خطوات إعداد الدورة">
         {COURSE_BUILDER_STEPS.map((item, index) => {
-          const reached = mode === "edit" || index <= furthestStep;
+          // ✓ only for a step opened in this session; a step not opened yet stays
+          // neutral (editing still flags one that needs fixing).
+          const reached = index <= furthestStep;
           const state =
             index === step
               ? "current"
-              : !reached
-                ? "todo"
-                : stepErrors[index]
-                  ? "incomplete"
-                  : "done";
+              : stepErrors[index] && (reached || mode === "edit")
+                ? "incomplete"
+                : reached
+                  ? "done"
+                  : "todo";
           return (
             <li key={item.title}>
               <button
@@ -520,6 +522,7 @@ export function CourseBuilderForm({
                 data-state={state}
                 aria-current={index === step ? "step" : undefined}
                 disabled={!canReach(index)}
+                title={canReach(index) ? undefined : "أكمل الخطوات السابقة أولاً"}
                 onClick={() => goTo(index)}
               >
                 <span className="tp-course-builder__step-number" aria-hidden="true">

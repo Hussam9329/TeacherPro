@@ -1,4 +1,4 @@
-// «اغلاق الكودات» bulk actions: each selected student goes through the same
+// «إغلاق الكودات» bulk actions: each selected student goes through the same
 // single action (platform tab, bot notice, «انسحاب»), so its rules hold.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -28,4 +28,4 @@ assert.ok(bar.includes('setConfirm("bot")') && bar.includes('setConfirm("withdra
 assert.ok(bar.includes("canWithdraw ? selected.filter((student) => student.dismissedChecked) : []"));
 assert.ok(bar.includes("await studentApi.withdraw(student.id)"));
 assert.ok(/for \(const \[index, student\] of queue\.entries\(\)\)/.test(bar), "sequential, never all at once");
-console.log("PASS: «اغلاق الكودات» bulk actions keep each single action's rules.");
+console.log("PASS: «إغلاق الكودات» bulk actions keep each single action's rules.");

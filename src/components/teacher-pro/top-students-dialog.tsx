@@ -187,7 +187,7 @@ export function TopStudentsDialog({ open, onOpenChange }: { open: boolean; onOpe
           <section className="tp-modal__panel tp-top__controls" aria-label="فلترة الطلبة المتميزين">
             <div className="tp-top__fields">
               <SelectField label="الدورة" value={activeCourseId} onChange={changeCourse}>
-                {!courses.length && <option value="">ماكو دورات</option>}
+                {!courses.length && <option value="">لا توجد دورات</option>}
                 {courses.map((course) => <option key={course.id} value={course.id}>{course.name}</option>)}
               </SelectField>
               <SelectField label="الفصل" value={chapterId} onChange={setChapterId}>
@@ -263,7 +263,7 @@ export function TopStudentsDialog({ open, onOpenChange }: { open: boolean; onOpe
           {error ? (
             <ErrorState message={error} onRetry={() => setReload((value) => value + 1)} />
           ) : !fresh ? (
-            courses.length ? <LoadingState title="جاري حساب الطلبة المتميزين..." /> : <EmptyState title="ماكو دورات فعالة" />
+            courses.length ? <LoadingState title="جاري حساب الطلبة المتميزين..." /> : <EmptyState title="لا توجد دورات فعالة" />
           ) : (
             <div className="tp-top__results" aria-busy={loading} data-loading={loading || undefined}>
               <dl className="tp-top__stats">
@@ -286,11 +286,11 @@ export function TopStudentsDialog({ open, onOpenChange }: { open: boolean; onOpe
               )}
 
               {!fresh.exams.length ? (
-                <EmptyState title="ماكو امتحانات بهالفلترة" description="غيّر الفترة أو الفصل أو نوع الامتحانات." />
+                <EmptyState title="لا توجد امتحانات بهذه الفلترة" description="غيّر الفترة أو الفصل أو نوع الامتحانات." />
               ) : !fresh.rows.length ? (
                 <EmptyState
-                  title="ماكو طلاب بهالشروط"
-                  description={attendance === "all" ? "كل طالب غاب عن امتحان واحد على الأقل. جرّب «الغياب يُحسب صفر»." : "ماكو درجات مسجلة لهالامتحانات."}
+                  title="لا يوجد طلاب بهذه الشروط"
+                  description={attendance === "all" ? "كل طالب غاب عن امتحان واحد على الأقل. جرّب «الغياب يُحسب صفر»." : "لا توجد درجات مسجلة لهذه الامتحانات."}
                 />
               ) : (
                 <>

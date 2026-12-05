@@ -30,3 +30,4 @@ import "./student-registry.css";
 import "./exam-new.css";
 import "./grade-records.css";
 import "./course-checkbox-filter.css";
+import "./dashboard.css";

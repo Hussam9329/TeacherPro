@@ -218,7 +218,7 @@ export function StudentRegistryEditDialog({
                       ))}
                     </div>
                   ) : (
-                    <p className="text-xs leading-6">ماكو تعارض بين الحقول. سنحتفظ بتعديلاتك ونحدّث الحقول التي لم تعدّلها، ثم تراجع الأثر من جديد.</p>
+                    <p className="text-xs leading-6">لا يوجد تعارض بين الحقول. سنحتفظ بتعديلاتك ونحدّث الحقول التي لم تعدّلها، ثم تراجع الأثر من جديد.</p>
                   )}
                 </div>
               )}
@@ -495,7 +495,7 @@ export function StudentRegistryEditDialog({
                         <SelectValue
                           placeholder={
                             editFilteredCourses.length === 0
-                              ? "ماكو دورات مسجلة"
+                              ? "لا توجد دورات مسجلة"
                               : "اختر اسم الدورة"
                           }
                         />
@@ -503,7 +503,7 @@ export function StudentRegistryEditDialog({
                       <SelectContent>
                         {editFilteredCourses.length === 0 ? (
                           <div className="px-3 py-2 text-sm text-muted-foreground">
-                            ماكو دورات مسجلة
+                            لا توجد دورات مسجلة
                           </div>
                         ) : (
                           editFilteredCourses.map((c) => (
@@ -564,7 +564,7 @@ export function StudentRegistryEditDialog({
                                 ? "تعذر التحقق من الفصل النشط. أعد المحاولة."
                                 : editTargetActiveChapterConflict
                                   ? "للدورة أكثر من فصل نشط؛ حلّ التعارض أولاً."
-                                  : "ماكو فصل نشط لهذه الدورة؛ فعّل فصلاً أولاً."}
+                                  : "لا يوجد فصل نشط لهذه الدورة؛ فعّل فصلاً أولاً."}
                           </p>
                         )}
                     </div>
@@ -748,7 +748,7 @@ export function StudentRegistryEditDialog({
                         onChange={(e) =>
                           updateEditForm("subSite", e.target.value)
                         }
-                        placeholder="مثلاً: تركيا"
+                        placeholder="مثال: تركيا"
                         required
                         className="h-11 rounded-xl"
                       />
@@ -801,7 +801,7 @@ export function StudentRegistryEditDialog({
                       value={editDialog.form.telegram}
                       onChange={(e) => updateEditTelegram(e.target.value)}
                       disabled={!isAdmin}
-                      placeholder="username بدون @"
+                      placeholder="مثال: ali_hasan"
                       className="h-11 rounded-xl"
                     />
                   </div>
@@ -815,7 +815,7 @@ export function StudentRegistryEditDialog({
                       autoComplete="off"
                       value={editDialog.form.username}
                       onChange={(e) => updateEditUsername(e.target.value)}
-                      placeholder="يوزر إضافي بدون @ (اختياري)"
+                      placeholder="معرّف إضافي — مثال: ali_2 (اختياري)"
                       className="h-11 rounded-xl"
                     />
                   </div>

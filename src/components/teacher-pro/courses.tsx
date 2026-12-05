@@ -3,6 +3,7 @@
 import React, {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -64,12 +65,12 @@ import {
   useTeacherProSyncKey,
 } from "@/hooks/use-teacherpro-sync";
 import { emitTeacherProDataChanged } from "@/lib/teacherpro-sync";
-import { BookOpen, BookPlus, Plus, Pencil, Pause, Play, Settings2, SquarePen, Trash2 } from "lucide-react";
+import { BookOpen, BookPlus, CircleAlert, Plus, Pencil, Pause, Play, Settings2, SquarePen, Trash2 } from "lucide-react";
 import { FormDialogHero } from "./form-dialog";
 import { EmptyState } from "./ui-kit";
 import { ListToolbar } from "./list-toolbar";
 import { RowActionsMenu } from "./row-actions-menu";
-import { formatAppDate } from "@/lib/format";
+import { arabicCount, formatAppDate } from "@/lib/format";
 import { normalizeForSearch } from "@/lib/validation";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -88,8 +89,70 @@ const courseStatusFilterLabels: Record<CourseStatusFilter, string> = {
   "no-chapter": "بلا فصل نشط",
 };
 
-/** Said once at the top of the page, not on every card. */
-const NO_ACTIVE_CHAPTER_WARNING = "ماكو فصل نشط مرتبط بهذه الدورة حالياً.";
+/** Said once at the top of the page, not on every card (same text as the API). */
+const NO_ACTIVE_CHAPTER_WARNING = "لا يوجد فصل نشط مرتبط بهذه الدورة حالياً.";
+
+/** «فرصة واحدة / فرصتين / 5 فرص / 12 فرصة». */
+const opportunityCount = (count: number) =>
+  arabicCount(count, "فرصة واحدة", "فرصتين", "فرص", "فرصة");
+
+/** The noun after «… من N»: plural for 3 to 10 («6 دورات»), singular otherwise. */
+const courseNoun = (count: number) => (count >= 3 && count <= 10 ? "دورات" : "دورة");
+
+/** Study types the course offers that have no locations yet (the API warns about each). */
+function studyTypesWithoutLocations(course: Course): string[] {
+  const config = getCourseLocationConfig(course);
+  return getAvailableStudyTypes(course).filter(
+    (studyType) => !config[studyType as StudyType]?.scopes?.length,
+  );
+}
+
+/**
+ * The card's warnings: the missing locations as one line («3 أنظمة دراسة بلا
+ * مواقع») that opens the list, then any other warning as it is.
+ */
+function CourseCardWarnings({ row }: { row: CourseOverviewRow }) {
+  const [showLocations, setShowLocations] = useState(false);
+  const listId = useId();
+  const missing = studyTypesWithoutLocations(row.course);
+  const isLocationWarning = (warning: string) =>
+    warning.includes("مواقع") && missing.some((studyType) => warning.includes(studyType));
+  const otherWarnings = row.configWarnings.filter(
+    (warning) => warning !== NO_ACTIVE_CHAPTER_WARNING && !isLocationWarning(warning),
+  );
+  if (missing.length === 0 && otherWarnings.length === 0) return null;
+  return (
+    <div className="tp-course-card__warnings" role="status">
+      {missing.length > 0 && (
+        <div className="tp-course-card__warning-line">
+          <CircleAlert aria-hidden="true" />
+          <p>
+            {arabicCount(missing.length, "نظام دراسة واحد", "نظامين دراسة", "أنظمة دراسة", "نظام دراسة")} بلا مواقع
+          </p>
+          <button
+            type="button"
+            className="tp-course-card__warning-toggle"
+            aria-expanded={showLocations}
+            aria-controls={listId}
+            onClick={() => setShowLocations((value) => !value)}
+          >
+            {showLocations ? "إخفاء" : "عرض"}
+          </button>
+        </div>
+      )}
+      {missing.length > 0 && showLocations && (
+        <ul id={listId} className="tp-course-card__warning-list">
+          {missing.map((studyType) => (
+            <li key={studyType}>نظام الدراسة «{studyType}» لا يحتوي إعداد مواقع مكتمل.</li>
+          ))}
+        </ul>
+      )}
+      {otherWarnings.map((warning) => (
+        <p key={warning}>{warning}</p>
+      ))}
+    </div>
+  );
+}
 
 const courseDeleteFilterLabels: Record<CourseDeleteFilter, string> = {
   all: "كل حالات الحذف",
@@ -617,9 +680,6 @@ export function CoursesView() {
   const renderCourseCard = (row: CourseOverviewRow) => {
     const programs = getAvailablePrograms(row.course);
     const studyTypes = getAvailableStudyTypes(row.course);
-    const cardWarnings = row.configWarnings.filter(
-      (warning) => warning !== NO_ACTIVE_CHAPTER_WARNING,
-    );
     return (
       <article
         key={row.id}
@@ -631,7 +691,11 @@ export function CoursesView() {
           <div className="tp-course-card__identity">
             <header className="tp-course-card__header">
               <h3 id={`course-title-${row.id}`}>{row.course.name}</h3>
-              <Badge variant={row.course.active ? "success" : "warning"}>
+              <Badge
+                variant={row.course.active ? "success" : "warning"}
+                className="tp-course-card__status"
+                data-active={row.course.active || undefined}
+              >
                 {row.course.active ? "نشطة للتسجيل" : "موقوفة عن التسجيل"}
               </Badge>
               {!row.activeChapter && (
@@ -643,9 +707,9 @@ export function CoursesView() {
             <dl className="tp-course-card__chapter">
               <dt>الفصل النشط:</dt>
               <dd>
-                <span>{row.activeChapter?.name || "ماكو"}</span>
+                <span>{row.activeChapter?.name || "لا يوجد"}</span>
                 {row.activeChapter && (
-                  <span> · {row.activeChapter.opportunities} فرص</span>
+                  <span> · {opportunityCount(row.activeChapter.opportunities)}</span>
                 )}
               </dd>
             </dl>
@@ -682,19 +746,12 @@ export function CoursesView() {
           </dl>
         </div>
 
-        {cardWarnings.length > 0 && (
-          <div className="tp-course-card__warnings" role="status">
-            {cardWarnings.map((warning) => (
-              <p key={warning}>{warning}</p>
-            ))}
-          </div>
-        )}
+        <CourseCardWarnings row={row} />
 
         <div className="tp-course-card__actions">
           <Button
             variant="default"
             size="sm"
-            className="text-xs font-bold"
             onClick={(event) => {
               courseDialogTrigger.current = event.currentTarget;
               setSettingsCourseId(row.id);
@@ -706,7 +763,6 @@ export function CoursesView() {
           <Button
             variant="outline"
             size="sm"
-            className="text-xs"
             onClick={(event) => {
               courseDialogTrigger.current = event.currentTarget;
               openEditDialog(row);
@@ -816,7 +872,7 @@ export function CoursesView() {
           <p>
             {row.deleteSafety.blockers.length
               ? row.deleteSafety.blockers.join("، ")
-              : "ماكو روابط مانعة للحذف."}
+              : "لا توجد روابط مانعة للحذف."}
           </p>
           <p className="text-muted-foreground">
             إيقاف التسجيل لا يغيّر بيانات الطلاب الحاليين.
@@ -911,7 +967,7 @@ export function CoursesView() {
               "جاري التحميل…"
             ) : (
               <>
-                المعروض <b>{filteredStats.total}</b> من <b>{rows.length}</b> دورة
+                المعروض <b>{filteredStats.total}</b> من <b>{rows.length}</b> {courseNoun(rows.length)}
                 {stats ? <> · عليها طلاب {stats.withStudents} · آمنة للحذف {stats.deletable}</> : null}
               </>
             )}
@@ -922,7 +978,7 @@ export function CoursesView() {
       {!isLoading && coursesWithoutChapter > 0 && statusFilter !== "no-chapter" ? (
         <div className="tp-courses__chapter-banner" role="status">
           <p>
-            <b>{coursesWithoutChapter} من {rows.length}</b> دورات بلا فصل نشط: ما تنضاف إلها امتحانات،
+            <b>{coursesWithoutChapter} من {rows.length}</b> {courseNoun(rows.length)} بلا فصل نشط: ما تنضاف إلها امتحانات،
             والطالب الجديد بيها يبدأ بدون فرص.
           </p>
           <Button variant="outline" size="sm" onClick={() => setStatusFilter("no-chapter")}>
@@ -948,7 +1004,7 @@ export function CoursesView() {
           <EmptyState
             icon={BookOpen}
             title={
-              hasActiveFilters ? "ماكو دورات مطابقة" : "ماكو دورات"
+              hasActiveFilters ? "لا توجد دورات مطابقة" : "لا توجد دورات"
             }
           />
         ) : (
@@ -1040,7 +1096,7 @@ export function CoursesView() {
               </div>
               <div>
                 <dt>الفصل النشط</dt>
-                <dd>{editDialog.row.activeChapter?.name || "ماكو"}</dd>
+                <dd>{editDialog.row.activeChapter?.name || "لا يوجد"}</dd>
               </div>
             </dl>
             <p className="text-sm text-muted-foreground">
@@ -1202,7 +1258,7 @@ export function CoursesView() {
                     <p className="text-sm">
                       {deleteDialog.row.deleteSafety.blockers.length
                         ? deleteDialog.row.deleteSafety.blockers.join("، ")
-                        : "ماكو روابط تمنع الحذف."}
+                        : "لا توجد روابط تمنع الحذف."}
                     </p>
                     <p className="text-sm">
                       {deleteDialog.row.deleteSafety.recommendedAction}

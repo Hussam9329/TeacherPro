@@ -113,7 +113,7 @@ function LinkFields({
         <input
           className="tp-tgx__control"
           value={draft.baghdadRegion}
-          placeholder="فارغ، أو مثلاً: بغداد - عموم بغداد"
+          placeholder="مثال: بغداد - عموم بغداد (أو اتركه فارغاً)"
           onChange={(event) => set({ baghdadRegion: event.target.value })}
         />
       </Field>
@@ -324,92 +324,96 @@ export function useTelegramExtractor({
         </div>
 
         {view === "links" ? (
-          <div className="tp-modal__body">
-            {pendingLinks.map((draft, index) => (
-              <div key={draft.link || "none"} className="tp-modal__panel tp-tgx__link">
-                <p className="tp-tgx__link-id" dir="ltr">{linkLabel(draft.link)}</p>
-                <LinkFields
-                  draft={draft}
-                  courseNames={courseNames}
-                  onChange={(next) => setPendingLinks((current) => current.map((item, at) => (at === index ? next : item)))}
-                />
-              </div>
-            ))}
+          <>
+            <div className="tp-modal__body">
+              {pendingLinks.map((draft, index) => (
+                <div key={draft.link || "none"} className="tp-modal__panel tp-tgx__link">
+                  <p className="tp-tgx__link-id" dir="ltr">{linkLabel(draft.link)}</p>
+                  <LinkFields
+                    draft={draft}
+                    courseNames={courseNames}
+                    onChange={(next) => setPendingLinks((current) => current.map((item, at) => (at === index ? next : item)))}
+                  />
+                </div>
+              ))}
+            </div>
             <div className="tp-tgx__footer">
               <Button type="button" variant="outline" onClick={() => setView(null)}>إلغاء</Button>
               <Button type="button" onClick={() => void saveLinks()}>حفظ ومتابعة</Button>
             </div>
-          </div>
+          </>
         ) : view === "settings" && settingsDraft ? (
-          <div className="tp-modal__body">
-            <section className="tp-modal__section" aria-label="عام">
-              <div className="tp-tgx__general">
-                <Field label="اسم حساب الإدارة بالتليگرام">
-                  <input className="tp-tgx__control" value={settingsDraft.adminSender} onChange={(event) => setSettingsDraft({ ...settingsDraft, adminSender: event.target.value })} />
-                </Field>
-                <Field label="الحالة">
-                  <select className="tp-tgx__control" value={settingsDraft.status} onChange={(event) => setSettingsDraft({ ...settingsDraft, status: event.target.value })}>
-                    <option value="نشط">نشط</option>
-                    <option value="مفصول">مفصول</option>
-                  </select>
-                </Field>
-                <Field label="الفرص">
-                  <input className="tp-tgx__control" dir="ltr" inputMode="numeric" value={settingsDraft.chances} onChange={(event) => setSettingsDraft({ ...settingsDraft, chances: event.target.value })} />
-                </Field>
-                <Field label="السماح">
-                  <input className="tp-tgx__control" value={settingsDraft.grace} onChange={(event) => setSettingsDraft({ ...settingsDraft, grace: event.target.value })} />
-                </Field>
-              </div>
-            </section>
-            <section className="tp-modal__section" aria-labelledby="tgx-settings-links">
-              <div className="tp-modal__toolbar">
-                <h3 id="tgx-settings-links" className="tp-modal__title">الروابط</h3>
-                <Button type="button" size="sm" variant="outline" onClick={() => setSettingsDraft({ ...settingsDraft, links: [...settingsDraft.links, emptyLink("")] })}>
-                  <Plus className="size-4" />إضافة رابط
-                </Button>
-              </div>
-              <p className="tp-modal__muted">
-                {settingsDraft.canManage
-                  ? "قائمة وحدة لكل الموظفين. كل رابط لازم يأشر على دورة موجودة."
-                  : "الروابط المشتركة تتعدل من عند صاحب صلاحية «إدارة روابط الكروبات». الي تضيفها هنا تنحفظ بهذا المتصفح بس."}
-              </p>
-              {settingsDraft.serverLinks.map((draft) => (
-                <div key={draft.link} className="tp-modal__panel tp-tgx__link">
-                  <p className="tp-tgx__link-id" dir="ltr">{linkLabel(draft.link)}</p>
-                  <LinkCheck draft={draft} courseNames={courseNames} />
-                  <LinkFields draft={draft} courseNames={courseNames} onChange={() => undefined} locked />
+          <>
+            <div className="tp-modal__body">
+              <section className="tp-modal__section" aria-label="عام">
+                <div className="tp-tgx__general">
+                  <Field label="اسم حساب الإدارة بالتليگرام">
+                    <input className="tp-tgx__control" value={settingsDraft.adminSender} onChange={(event) => setSettingsDraft({ ...settingsDraft, adminSender: event.target.value })} />
+                  </Field>
+                  <Field label="الحالة">
+                    <select className="tp-tgx__control" value={settingsDraft.status} onChange={(event) => setSettingsDraft({ ...settingsDraft, status: event.target.value })}>
+                      <option value="نشط">نشط</option>
+                      <option value="مفصول">مفصول</option>
+                    </select>
+                  </Field>
+                  <Field label="الفرص">
+                    <input className="tp-tgx__control" dir="ltr" inputMode="numeric" value={settingsDraft.chances} onChange={(event) => setSettingsDraft({ ...settingsDraft, chances: event.target.value })} />
+                  </Field>
+                  <Field label="السماح">
+                    <input className="tp-tgx__control" value={settingsDraft.grace} onChange={(event) => setSettingsDraft({ ...settingsDraft, grace: event.target.value })} />
+                  </Field>
                 </div>
-              ))}
-              {settingsDraft.links.map((draft, index) => (
-                <div key={index} className="tp-modal__panel tp-tgx__link">
-                  <div className="tp-tgx__link-head">
-                    <Field label="الرابط">
-                      <input className="tp-tgx__control" dir="ltr" value={draft.link} placeholder="رمز رابط الكروب" onChange={(event) => editLink(index, { link: event.target.value })} />
-                    </Field>
-                    <Button type="button" size="sm" variant="ghost" aria-label="حذف الرابط" onClick={() => setSettingsDraft({ ...settingsDraft, links: settingsDraft.links.filter((_, at) => at !== index) })}>
-                      <Trash2 className="size-4" />
-                    </Button>
+              </section>
+              <section className="tp-modal__section" aria-labelledby="tgx-settings-links">
+                <div className="tp-modal__toolbar">
+                  <h3 id="tgx-settings-links" className="tp-modal__title">الروابط</h3>
+                  <Button type="button" size="sm" variant="outline" onClick={() => setSettingsDraft({ ...settingsDraft, links: [...settingsDraft.links, emptyLink("")] })}>
+                    <Plus className="size-4" />إضافة رابط
+                  </Button>
+                </div>
+                <p className="tp-modal__muted">
+                  {settingsDraft.canManage
+                    ? "قائمة وحدة لكل الموظفين. كل رابط لازم يأشر على دورة موجودة."
+                    : "الروابط المشتركة تتعدل من عند صاحب صلاحية «إدارة روابط الكروبات». الي تضيفها هنا تنحفظ بهذا المتصفح بس."}
+                </p>
+                {settingsDraft.serverLinks.map((draft) => (
+                  <div key={draft.link} className="tp-modal__panel tp-tgx__link">
+                    <p className="tp-tgx__link-id" dir="ltr">{linkLabel(draft.link)}</p>
+                    <LinkCheck draft={draft} courseNames={courseNames} />
+                    <LinkFields draft={draft} courseNames={courseNames} onChange={() => undefined} locked />
                   </div>
-                  <LinkCheck draft={draft} courseNames={courseNames} />
-                  <LinkFields draft={draft} courseNames={courseNames} onChange={(next) => editLink(index, next)} />
-                </div>
-              ))}
-            </section>
-            <section className="tp-modal__section" aria-labelledby="tgx-settings-gov">
-              <h3 id="tgx-settings-gov" className="tp-modal__title">المحافظات</h3>
-              <p className="tp-modal__muted">كل سطر: الكتابة = الاسم المتفق عليه. مثال: ذي قار = الناصرية</p>
-              <textarea
-                className="tp-tgx__control tp-tgx__aliases"
-                aria-label="أسماء المحافظات البديلة"
-                value={settingsDraft.aliases}
-                onChange={(event) => setSettingsDraft({ ...settingsDraft, aliases: event.target.value })}
-              />
-            </section>
+                ))}
+                {settingsDraft.links.map((draft, index) => (
+                  <div key={index} className="tp-modal__panel tp-tgx__link">
+                    <div className="tp-tgx__link-head">
+                      <Field label="الرابط">
+                        <input className="tp-tgx__control" dir="ltr" value={draft.link} placeholder="رمز رابط الكروب" onChange={(event) => editLink(index, { link: event.target.value })} />
+                      </Field>
+                      <Button type="button" size="sm" variant="ghost" aria-label="حذف الرابط" onClick={() => setSettingsDraft({ ...settingsDraft, links: settingsDraft.links.filter((_, at) => at !== index) })}>
+                        <Trash2 className="size-4" />
+                      </Button>
+                    </div>
+                    <LinkCheck draft={draft} courseNames={courseNames} />
+                    <LinkFields draft={draft} courseNames={courseNames} onChange={(next) => editLink(index, next)} />
+                  </div>
+                ))}
+              </section>
+              <section className="tp-modal__section" aria-labelledby="tgx-settings-gov">
+                <h3 id="tgx-settings-gov" className="tp-modal__title">المحافظات</h3>
+                <p className="tp-modal__muted">كل سطر: الكتابة = الاسم المتفق عليه. مثال: ذي قار = الناصرية</p>
+                <textarea
+                  className="tp-tgx__control tp-tgx__aliases"
+                  aria-label="أسماء المحافظات البديلة"
+                  value={settingsDraft.aliases}
+                  onChange={(event) => setSettingsDraft({ ...settingsDraft, aliases: event.target.value })}
+                />
+              </section>
+            </div>
             <div className="tp-tgx__footer">
               <Button type="button" variant="outline" onClick={() => setView(null)}>إلغاء</Button>
               <Button type="button" onClick={() => void saveSettings()}>حفظ</Button>
             </div>
-          </div>
+          </>
         ) : null}
       </DialogContent>
     </Dialog>

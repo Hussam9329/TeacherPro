@@ -36,7 +36,7 @@ export function openMzCodePage(
   const url = mzCodeActionUrl(action, phone, student.name);
   if (!openInBackgroundTab(url)) window.open(url, "_blank", "noopener,noreferrer");
   if (!phone) {
-    toast.error(`ماكو رقم هاتف صالح للطالب ${student.name}؛ ابحث عنه بالاسم في المنصة.`);
+    toast.error(`لا يوجد رقم هاتف صالح للطالب ${student.name}؛ ابحث عنه بالاسم في المنصة.`);
     return;
   }
   void copying.then((copied) => {

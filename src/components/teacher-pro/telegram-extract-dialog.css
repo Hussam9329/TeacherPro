@@ -1,7 +1,13 @@
 /* «استخراج من رسائل التليگرام»: setting up a new link and «إعدادات الاستخراج». */
-.tp-tgx.tp-modal[data-slot="dialog-content"] { max-width: 80rem; }
+/* The window is as tall as its content, up to the screen; the body scrolls
+   between the header and a footer that always holds «إلغاء» and «حفظ». */
+.tp-tgx.tp-modal[data-slot="dialog-content"] {
+  max-width: 80rem;
+  height: auto;
+  max-height: min(54rem, calc(100dvh - 2rem));
+}
 
-.tp-tgx .tp-modal__body { gap: 1.1rem; }
+.tp-tgx .tp-modal__body { flex: 1 1 auto; gap: 1.1rem; }
 
 .tp-tgx__control {
   inline-size: 100%;
@@ -37,4 +43,16 @@ fieldset.tp-tgx__link-fields { min-inline-size: 0; margin: 0; padding: 0; border
   .tp-tgx__link-fields { grid-template-columns: 2fr 1fr 1fr 1fr 2fr; }
 }
 
-.tp-tgx__footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
+.tp-tgx__footer {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.85rem 1.25rem;
+  border-top: 1px solid var(--tp-border);
+  background: color-mix(in srgb, var(--tp-border) 30%, var(--tp-surface));
+}
+@media (max-width: 640px) {
+  .tp-tgx__footer { padding: 0.75rem 0.9rem; }
+}

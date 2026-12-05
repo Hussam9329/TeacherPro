@@ -3,7 +3,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import { type Course } from "@/lib/teacher-store";
 import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
+import { DateInput } from "@/components/ui/date-input";
 import {
   Select,
   SelectTrigger,
@@ -265,15 +265,12 @@ export function StudentRegistryFilters({
             <Label htmlFor="registry-registered-from" className="text-xs">
               من تاريخ
             </Label>
-            <Input
+            <DateInput
               id="registry-registered-from"
               name="registeredFrom"
-              type="date"
-              dir="ltr"
               max={registrationTodayKey}
               value={filterRegistration.from}
-              onChange={(e) => {
-                const from = e.target.value;
+              onChange={(from) => {
                 setFilterRegistration((current) => ({ ...current, from }));
                 setPage(1);
               }}
@@ -283,15 +280,12 @@ export function StudentRegistryFilters({
             <Label htmlFor="registry-registered-to" className="text-xs">
               إلى تاريخ
             </Label>
-            <Input
+            <DateInput
               id="registry-registered-to"
               name="registeredTo"
-              type="date"
-              dir="ltr"
               max={registrationTodayKey}
               value={filterRegistration.to}
-              onChange={(e) => {
-                const to = e.target.value;
+              onChange={(to) => {
                 setFilterRegistration((current) => ({ ...current, to }));
                 setPage(1);
               }}
@@ -361,7 +355,7 @@ export function StudentRegistryFilters({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="10">10</SelectItem>
+            <SelectItem value="24">24</SelectItem>
             <SelectItem value="50">50</SelectItem>
             <SelectItem value="100">100</SelectItem>
           </SelectContent>

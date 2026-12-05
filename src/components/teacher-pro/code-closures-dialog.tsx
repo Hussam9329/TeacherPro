@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { AlertCircle, BookOpen, CalendarDays, CheckCheck, ChevronDown, Loader2, LockKeyhole, LockKeyholeOpen, MessageCircle, Radiation, RefreshCw, Search, Send, SlidersHorizontal, UserMinus, UserRound, X } from "lucide-react";
+import { AlertCircle, BookOpen, CalendarDays, CheckCheck, ChevronDown, Loader2, LockKeyhole, LockKeyholeOpen, MessageCircle, RefreshCw, Search, Send, SlidersHorizontal, UserMinus, UserRound, X } from "lucide-react";
 import { WithdrawStudentDialog } from "./withdraw-student-dialog";
 import { CodeClosuresBulkBar } from "./code-closures-bulk-bar";
 import { Button } from "@/components/ui/button";
@@ -109,7 +109,7 @@ export function CodeClosuresDialog({ open, onOpenChange, canManage, canEditConta
         // An old list must not be presented as the current dismissed population.
         setStudents([]);
         setLoaded(false);
-        setError(cause instanceof Error ? cause.message : "تعذر تحميل اغلاق الكودات. أعد المحاولة.");
+        setError(cause instanceof Error ? cause.message : "تعذر تحميل إغلاق الكودات. أعد المحاولة.");
       }
     } finally {
       if (activeRequestRef.current === controller) activeRequestRef.current = null;
@@ -161,8 +161,8 @@ export function CodeClosuresDialog({ open, onOpenChange, canManage, canEditConta
     };
   }, [open, refresh]);
 
-  // «الكود مغلق» is ticked only after both steps of this dismissal: the red
-  // ☢️ (closing the code on the platform) and the notice, sent by the bot or
+  // «الكود مغلق» is ticked only after both steps of this dismissal: «إغلاق
+  // الكود» (closing the code on the platform) and the notice, sent by the bot or
   // through the Telegram chat link. Unticking (to undo) is always allowed.
   function readyToMarkClosed(student: CodeClosureStudent): boolean {
     return stepDone(student, "platform") && (stepDone(student, "telegram") || Boolean(botNoticeSentAt(student)));
@@ -189,12 +189,12 @@ export function CodeClosuresDialog({ open, onOpenChange, canManage, canEditConta
       }
       emitTeacherProDataChanged({
         source: "local-mutation",
-        reason: "تحديث اغلاق كود الطالب",
+        reason: "تحديث إغلاق كود الطالب",
         scopes: ["students", "dashboard", "logs"],
         dispatchLocal: false,
       });
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : "تعذر حفظ اغلاق كود الطالب. أعد المحاولة.";
+      const message = cause instanceof Error ? cause.message : "تعذر حفظ إغلاق كود الطالب. أعد المحاولة.";
       toast.error(message);
       if (generation === generationRef.current && openRef.current) {
         // The write may have committed before a connection failed. Do not
@@ -270,8 +270,8 @@ export function CodeClosuresDialog({ open, onOpenChange, canManage, canEditConta
     else toast.success(`أرسل البوت تبليغ الفصل إلى ${student.name}`);
   }
 
-  // ☢️ closes the code (a contact step of the dismissal) and stays pressable
-  // after its ✓; its green twin opens the code again and clears ☢️ and «الكود مغلق».
+  // «إغلاق الكود» closes the code (a contact step of the dismissal) and stays
+  // pressable after its ✓; its green twin opens the code again and clears it and «الكود مغلق».
   function closeCode(student: CodeClosureStudent, button: Element) {
     openMzCodePage(student, "close", button);
     markStep(student, "platform");
@@ -357,7 +357,7 @@ export function CodeClosuresDialog({ open, onOpenChange, canManage, canEditConta
         <div className="tp-modal__hero">
           <span className="tp-modal__hero-icon" aria-hidden="true"><LockKeyhole /></span>
           <DialogHeader className="tp-modal__heading">
-            <DialogTitle>اغلاق الكودات</DialogTitle>
+            <DialogTitle>إغلاق الكودات</DialogTitle>
           </DialogHeader>
         </div>
 
@@ -365,7 +365,7 @@ export function CodeClosuresDialog({ open, onOpenChange, canManage, canEditConta
           <div className="tp-modal__searchbar">
             <div className="tp-modal__input-wrap tp-modal__search">
               <Search aria-hidden="true" />
-              <Input value={search} onChange={(event) => setSearch(event.target.value)} aria-label="بحث في اغلاق الكودات" placeholder="ابحث باسم الطالب أو الكود" />
+              <Input value={search} onChange={(event) => setSearch(event.target.value)} aria-label="بحث في إغلاق الكودات" placeholder="ابحث باسم الطالب أو الكود" />
             </div>
             <Button
               type="button"
@@ -382,7 +382,7 @@ export function CodeClosuresDialog({ open, onOpenChange, canManage, canEditConta
               type="button"
               variant="outline"
               size="icon"
-              aria-label="تحديث اغلاق الكودات"
+              aria-label="تحديث إغلاق الكودات"
               title="تحديث"
               disabled={loading || pendingIds.size > 0}
               onClick={() => void refresh()}
@@ -397,7 +397,7 @@ export function CodeClosuresDialog({ open, onOpenChange, canManage, canEditConta
                 <span>اسم الدورة</span>
                 <div className="tp-modal__select-wrap" data-plain="true">
                   <select
-                    aria-label="تصفية اغلاق الكودات حسب اسم الدورة"
+                    aria-label="تصفية إغلاق الكودات حسب اسم الدورة"
                     value={courseId}
                     onChange={(event) => {
                       const value = event.target.value;
@@ -415,7 +415,7 @@ export function CodeClosuresDialog({ open, onOpenChange, canManage, canEditConta
                 <div className="tp-closures__dates-head">
                   <span id={`${filterId}-dates`} className="tp-closures__dates-title">حسب التاريخ</span>
                   <div role="group" aria-label="التاريخ اللي ينطبق عليه «من / إلى»" className="tp-closures__seg">
-                    {([["dismissal", "تاريخ الفصل"], ["closure", "تاريخ اغلاق الكود"]] as const).map(([key, label]) => (
+                    {([["dismissal", "تاريخ الفصل"], ["closure", "تاريخ إغلاق الكود"]] as const).map(([key, label]) => (
                       <button
                         key={key}
                         type="button"
@@ -431,11 +431,11 @@ export function CodeClosuresDialog({ open, onOpenChange, canManage, canEditConta
                 <div className="tp-closures__range">
                   <label className="tp-modal__field">
                     <span>من</span>
-                    <DateInput aria-label={`${dateField === "closure" ? "تاريخ اغلاق الكود" : "تاريخ الفصل"} من`} value={dateFrom} onChange={setDateFrom} />
+                    <DateInput aria-label={`${dateField === "closure" ? "تاريخ إغلاق الكود" : "تاريخ الفصل"} من`} value={dateFrom} onChange={setDateFrom} />
                   </label>
                   <label className="tp-modal__field">
                     <span>إلى</span>
-                    <DateInput aria-label={`${dateField === "closure" ? "تاريخ اغلاق الكود" : "تاريخ الفصل"} إلى`} value={dateTo} onChange={setDateTo} />
+                    <DateInput aria-label={`${dateField === "closure" ? "تاريخ إغلاق الكود" : "تاريخ الفصل"} إلى`} value={dateTo} onChange={setDateTo} />
                   </label>
                 </div>
                 <div className="tp-closures__dates-foot">
@@ -455,7 +455,7 @@ export function CodeClosuresDialog({ open, onOpenChange, canManage, canEditConta
             </div>
           )}
 
-          <div role="group" aria-label="حالة اغلاق الكود" className="tp-modal__chips">
+          <div role="group" aria-label="حالة إغلاق الكود" className="tp-modal__chips">
             {STATUS_FILTERS.map((option) => (
               <button
                 key={option.key}
@@ -516,7 +516,7 @@ export function CodeClosuresDialog({ open, onOpenChange, canManage, canEditConta
           )}
 
           {error && <div role="alert" className="tp-modal__error"><AlertCircle aria-hidden="true" /><p>{error}</p></div>}
-          {pendingIds.size > 0 && <p role="status" className="tp-modal__status"><Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />جاري حفظ اغلاق الكود...</p>}
+          {pendingIds.size > 0 && <p role="status" className="tp-modal__status"><Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />جاري حفظ إغلاق الكود...</p>}
 
           <section className="tp-modal__section" aria-label="الطلاب المفصولون">
             {!loaded && loading ? (
@@ -524,7 +524,7 @@ export function CodeClosuresDialog({ open, onOpenChange, canManage, canEditConta
             ) : loaded && visibleStudents.length === 0 ? (
               <EmptyState
                 icon={search.trim() || courseId ? Search : CheckCheck}
-                title={pendingIds.size > 0 ? "جاري حفظ اغلاق الكود..." : search.trim() || courseId ? "ماكو طلاب يطابقون البحث والفلاتر" : statusFilter === "unchecked" ? "ماكو كودات بانتظار الإغلاق" : statusFilter === "checked" ? "ماكو كودات مغلقة" : "ماكو طلاب مفصولون"}
+                title={pendingIds.size > 0 ? "جاري حفظ إغلاق الكود..." : search.trim() || courseId ? "لا يوجد طلاب يطابقون البحث والفلاتر" : statusFilter === "unchecked" ? "لا توجد كودات بانتظار الإغلاق" : statusFilter === "checked" ? "لا توجد كودات مغلقة" : "لا يوجد طلاب مفصولون"}
               />
             ) : (
               <div className="tp-modal__cards" data-columns="1">
@@ -573,9 +573,8 @@ export function CodeClosuresDialog({ open, onOpenChange, canManage, canEditConta
                     </header>
 
                         <section className="tp-closure-card__dismissal" aria-label="الفصل">
-                          <span className="tp-closure-card__dismissed-on">
-                          <span className="tp-closure-card__icon" aria-hidden="true"><CalendarDays /></span>
-                          <span className="tp-closure-card__when">
+                          <p className="tp-closure-card__status">
+                            <CalendarDays aria-hidden="true" />
                             <span className="tp-closure-card__eyebrow">تاريخ الفصل</span>
                             {student.lastDismissalAt ? (
                               <time className="tp-closure-card__date" dateTime={student.lastDismissalAt}>
@@ -587,8 +586,7 @@ export function CodeClosuresDialog({ open, onOpenChange, canManage, canEditConta
                                 أُغلق الكود <time dateTime={student.codeClosedAt}>{formatAppDate(baghdadDateKey(student.codeClosedAt), "")}</time>
                               </span>
                             ) : null}
-                          </span>
-                          </span>
+                          </p>
                           <Button
                             type="button"
                             variant="ghost"
@@ -596,7 +594,7 @@ export function CodeClosuresDialog({ open, onOpenChange, canManage, canEditConta
                             className="tp-closures__reason-toggle"
                             aria-expanded={reasonExpanded}
                             aria-controls={reasonId}
-                            aria-label={`${reasonExpanded ? "إخفاء" : "إظهار"} سبب فصل ${student.name}`}
+                            aria-label={`التفاصيل: سبب فصل ${student.name}`}
                             onClick={() => setExpandedReasonIds((current) => {
                               const next = new Set(current);
                               if (next.has(student.id)) next.delete(student.id);
@@ -604,11 +602,11 @@ export function CodeClosuresDialog({ open, onOpenChange, canManage, canEditConta
                               return next;
                             })}
                           >
-                            {reasonExpanded ? "إخفاء سبب الفصل" : "إظهار سبب الفصل"}
-                            <ChevronDown aria-hidden="true" className={`size-4 ${reasonExpanded ? "rotate-180" : ""}`} />
+                            التفاصيل
+                            <ChevronDown aria-hidden="true" className={`size-4 transition-transform motion-reduce:transition-none ${reasonExpanded ? "rotate-180" : ""}`} />
                           </Button>
                           {reasonExpanded && (
-                            <p id={reasonId} className="tp-closures__reason">{displayReasonText(student.dismissalReason) || "سبب الفصل غير مسجل"}</p>
+                            <p id={reasonId} className="tp-closures__reason"><b>سبب الفصل:</b> {displayReasonText(student.dismissalReason) || "غير مسجل"}</p>
                           )}
                         </section>
                     </div>
@@ -621,10 +619,11 @@ export function CodeClosuresDialog({ open, onOpenChange, canManage, canEditConta
                             className="tp-closure-card__danger"
                             data-done={codeClosed || undefined}
                             onClick={(event) => closeCode(student, event.currentTarget)}
-                            aria-label={`فتح المنصة لإغلاق كود ${student.name} ونسخ رقم هاتفه${codeClosed ? " — تم" : ""}`}
+                            aria-label={`إغلاق الكود: فتح المنصة لإغلاق كود ${student.name} ونسخ رقم هاتفه${codeClosed ? " — تم" : ""}`}
                             title={codeClosed ? "تم إغلاق الكود؛ اضغط مرة ثانية لفتح المنصة من جديد" : "فتح المنصة لإغلاق كود الطالب ونسخ رقم هاتفه"}
                           >
-                            <Radiation aria-hidden="true" />
+                            {codeClosed ? <CheckCheck aria-hidden="true" /> : <LockKeyhole aria-hidden="true" />}
+                            <span>إغلاق الكود</span>
                           </button>
                           <button
                             type="button"
@@ -648,16 +647,16 @@ export function CodeClosuresDialog({ open, onOpenChange, canManage, canEditConta
                               <MessageCircle aria-hidden="true" />
                               <span dir="ltr">@{telegram.value}</span>
                             </a>
-                          ) : (
+                          ) : telegram.value ? (
                             <span
                               className="tp-closure-card__telegram"
                               aria-disabled="true"
-                              title={telegram.value ? "معرّف رقمي — لا يوجد يوزر تليگرام لفتح المحادثة" : undefined}
+                              title="معرّف رقمي — لا يوجد يوزر تليگرام لفتح المحادثة"
                             >
                               <MessageCircle aria-hidden="true" />
-                              <span dir={telegram.value ? "ltr" : undefined}>{telegram.value || "ماكو معرّف"}</span>
+                              <span dir="ltr">{telegram.value}</span>
                             </span>
-                          )}
+                          ) : null}
                           {/* «انسحاب» always sits right beside «إرسال عبر البوت». */}
                           <span className="tp-closure-card__pair">
                             {canWithdraw && student.dismissedChecked && (
@@ -706,13 +705,13 @@ export function CodeClosuresDialog({ open, onOpenChange, canManage, canEditConta
                           {student.dismissedChecked ? <CheckCheck /> : <LockKeyhole />}
                         </span>
                         <span className="tp-closure-card__toggle-text">
-                          {student.dismissedChecked ? "الكود مغلق" : "اغلاق الكود"}
+                          {student.dismissedChecked ? "الكود مغلق" : "إغلاق الكود"}
                         </span>
                         <Checkbox
                           checked={student.dismissedChecked}
                           disabled={busy || waitingForSteps}
                           onCheckedChange={(checked) => { if (typeof checked === "boolean") void setChecked(student, checked); }}
-                          aria-label={`اغلاق كود ${student.name}`}
+                          aria-label={`إغلاق كود ${student.name}`}
                           className="size-6"
                         />
                         <small className="tp-closure-card__toggle-hint">
@@ -721,7 +720,7 @@ export function CodeClosuresDialog({ open, onOpenChange, canManage, canEditConta
                             : student.dismissedChecked
                               ? "ألغِ العلامة للتراجع"
                               : waitingForSteps
-                                ? "يتفعّل بعد ☢️ إغلاق الكود وإرسال التبليغ (بالبوت أو التليگرام)"
+                                ? "يتفعّل بعد «إغلاق الكود» وإرسال التبليغ (بالبوت أو تليگرام)"
                                 : "علّم بعد إغلاق الكود"}
                         </small>
                       </label>

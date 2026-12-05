@@ -48,8 +48,8 @@ export const codeClosuresApi = {
       });
       // A cut or half-sent reply reads as the same Arabic message, never as a parser error.
       const data = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(data?.error || "تعذر تحميل اغلاق الكودات. أعد المحاولة.");
-      if (!Array.isArray(data?.students)) throw new Error("تعذر قراءة اغلاق الكودات. أعد المحاولة.");
+      if (!response.ok) throw new Error(data?.error || "تعذر تحميل إغلاق الكودات. أعد المحاولة.");
+      if (!Array.isArray(data?.students)) throw new Error("تعذر قراءة إغلاق الكودات. أعد المحاولة.");
       return data;
     }, signal);
   },

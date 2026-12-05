@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AlertCircle, Loader2, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
@@ -21,23 +21,30 @@ function side(record: AcademicStaleRecord["stored"]): string {
   return parts.join(" · ");
 }
 
-/**
- * «فحص الحسابات»: replays every student read-only and lists those whose
- * saved record differs from what a recalculation gives now (a result typed
- * into the database outside the app, or an input that changed without
- * recalculating them), then fixes them through the ordinary path.
- */
-export function StaleRecordsDialog({ courseName, onFixed }: {
-  courseName: (courseId: string) => string;
-  onFixed?: () => void;
-}) {
+/** Whether the signed-in user may run «فحص فرص الطلاب» (maintenance staff only). */
+export function useCanCheckStaleRecords(): boolean {
   const { currentUser } = useTeacherStore(
     useShallow((state) => ({ currentUser: state.currentUser, /* re-render when these change: */ users: state.users, currentUserId: state.currentUserId, isAuthenticated: state.isAuthenticated })),
   );
   const actor = currentUser();
-  const allowed = Boolean(actor && (actor.username?.trim().toLowerCase() === "admin" ||
+  return Boolean(actor && (actor.username?.trim().toLowerCase() === "admin" ||
     actor.roleId === "role_admin" || actor.permissions?.includes("system.maintenance")));
-  const [open, setOpen] = useState(false);
+}
+
+/**
+ * «فحص فرص الطلاب»: replays every student read-only and lists those whose
+ * saved record differs from what a recalculation gives now (a result typed
+ * into the database outside the app, or an input that changed without
+ * recalculating them), then fixes them through the ordinary path. Opened
+ * from the page's «المزيد» menu; each opening starts a fresh scan.
+ */
+export function StaleRecordsDialog({ courseName, onFixed, open, onOpenChange }: {
+  courseName: (courseId: string) => string;
+  onFixed?: () => void;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const allowed = useCanCheckStaleRecords();
   const [scanning, setScanning] = useState(false);
   const [scanned, setScanned] = useState(0);
   const [stale, setStale] = useState<AcademicStaleRecord[] | null>(null);
@@ -45,8 +52,6 @@ export function StaleRecordsDialog({ courseName, onFixed }: {
   const [fixed, setFixed] = useState<{ healed: number; stillStale: number } | null>(null);
   const [error, setError] = useState("");
   const runRef = useRef(0);
-
-  if (!allowed) return null;
 
   const scan = async (keepFixed = false) => {
     const run = ++runRef.current;
@@ -62,7 +67,7 @@ export function StaleRecordsDialog({ courseName, onFixed }: {
       do {
         const page = await staleRecordsApi.scan(cursor);
         if (runRef.current !== run) return;
-        if (!page) throw new Error("تعذر فحص الحسابات. حاول مرة ثانية.");
+        if (!page) throw new Error("تعذر فحص فرص الطلاب. حاول مرة ثانية.");
         total += page.scanned;
         found.push(...page.stale);
         setScanned(total);
@@ -70,7 +75,7 @@ export function StaleRecordsDialog({ courseName, onFixed }: {
       } while (cursor);
       setStale(found);
     } catch (cause) {
-      if (runRef.current === run) setError(cause instanceof Error ? cause.message : "تعذر فحص الحسابات.");
+      if (runRef.current === run) setError(cause instanceof Error ? cause.message : "تعذر فحص فرص الطلاب.");
     } finally {
       if (runRef.current === run) setScanning(false);
     }
@@ -103,72 +108,73 @@ export function StaleRecordsDialog({ courseName, onFixed }: {
     void scan(true);
   };
 
+  useEffect(() => {
+    if (open && allowed) void scan();
+    // A scan per opening.
+  }, [open, allowed]);
+
+  if (!allowed) return null;
+
   return (
-    <>
-      <Button type="button" variant="outline" onClick={() => { setOpen(true); void scan(); }}>
-        <ShieldCheck aria-hidden="true" />
-        فحص الحسابات
-      </Button>
-      <Dialog open={open} onOpenChange={(next) => { if (!next) { runRef.current += 1; setScanning(false); } setOpen(next); }}>
-        <DialogContent dir="rtl" className="tp-form-dialog max-w-3xl">
-          <FormDialogHero
-            icon={ShieldCheck}
-            title="فحص الحسابات"
-            description="يحسب كل طالب من جديد بدون ما يغيّر شي، ويطلّع الطلاب اللي محفوظهم ما يطابق الحساب: فرص، مكافأة، أو حالة."
-          />
-          <div className="tp-form-dialog__body">
-            {error ? (
-              <div role="alert" className="tp-modal__error"><AlertCircle aria-hidden="true" /><p>{error}</p></div>
-            ) : null}
-            {scanning ? (
-              <p className="tp-stale__progress" role="status">
-                <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> جاري الفحص... فحصت {scanned} طالب
-              </p>
-            ) : null}
-            {fixed ? (
-              <p className="tp-btrace__fixed" role="status">
-                انصلح {fixed.healed} طالب وانحفظ حسابهم{fixed.stillStale ? `، وبقى ${fixed.stillStale} ما انصلحوا` : ""}.
-              </p>
-            ) : null}
-            {stale && !scanning ? (
-              stale.length === 0 ? (
-                <EmptyState compact icon={ShieldCheck} title={`كل الحسابات مطابقة (${scanned} طالب)`} />
-              ) : (
-                <>
-                  <p className="tp-stale__lead">
-                    {stale.length} طالب من {scanned} محفوظهم ما يطابق الحساب. «صلّح الكل» يعيد حسابهم بنفس طريقة حفظ الدرجة.
-                  </p>
-                  <ul className="tp-stale__list">
-                    {stale.map((record) => (
-                      <li key={record.studentId} className="tp-stale__row">
-                        <div className="tp-stale__who">
-                          <strong>{record.name}</strong>
-                          <span>{record.code} · {courseName(record.courseId)}</span>
-                        </div>
-                        <div className="tp-stale__diff">
-                          <span>المحفوظ: {side(record.stored)}</span>
-                          <span data-tone="replay">الحساب: {side(record.replay)}</span>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )
-            ) : null}
-          </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" disabled={scanning || fixing} onClick={() => void scan()}>
-              افحص مرة ثانية
+    <Dialog open={open} onOpenChange={(next) => { if (!next) { runRef.current += 1; setScanning(false); } onOpenChange(next); }}>
+      <DialogContent dir="rtl" className="tp-form-dialog max-w-3xl">
+        <FormDialogHero
+          icon={ShieldCheck}
+          title="فحص فرص الطلاب"
+          description="يحسب كل طالب من جديد بدون ما يغيّر شي، ويطلّع الطلاب اللي محفوظهم ما يطابق الحساب: فرص، مكافأة، أو حالة."
+        />
+        <div className="tp-form-dialog__body">
+          {error ? (
+            <div role="alert" className="tp-modal__error"><AlertCircle aria-hidden="true" /><p>{error}</p></div>
+          ) : null}
+          {scanning ? (
+            <p className="tp-stale__progress" role="status">
+              <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> جاري الفحص... فحصت {scanned} طالب
+            </p>
+          ) : null}
+          {fixed ? (
+            <p className="tp-btrace__fixed" role="status">
+              انصلح {fixed.healed} طالب وانحفظ حسابهم{fixed.stillStale ? `، وبقى ${fixed.stillStale} ما انصلحوا` : ""}.
+            </p>
+          ) : null}
+          {stale && !scanning ? (
+            stale.length === 0 ? (
+              <EmptyState compact icon={ShieldCheck} title={`كل الحسابات مطابقة (${scanned} طالب)`} />
+            ) : (
+              <>
+                <p className="tp-stale__lead">
+                  {stale.length} طالب من {scanned} محفوظهم ما يطابق الحساب. «صلّح الكل» يعيد حسابهم بنفس طريقة حفظ الدرجة.
+                </p>
+                <ul className="tp-stale__list">
+                  {stale.map((record) => (
+                    <li key={record.studentId} className="tp-stale__row">
+                      <div className="tp-stale__who">
+                        <strong>{record.name}</strong>
+                        <span>{record.code} · {courseName(record.courseId)}</span>
+                      </div>
+                      <div className="tp-stale__diff">
+                        <span>المحفوظ: {side(record.stored)}</span>
+                        <span data-tone="replay">الحساب: {side(record.replay)}</span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )
+          ) : null}
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="outline" disabled={scanning || fixing} onClick={() => void scan()}>
+            افحص مرة ثانية
+          </Button>
+          {stale?.length ? (
+            <Button type="button" disabled={scanning || fixing} onClick={() => void fixAll()}>
+              {fixing ? <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}
+              صلّح الكل ({stale.length})
             </Button>
-            {stale?.length ? (
-              <Button type="button" disabled={scanning || fixing} onClick={() => void fixAll()}>
-                {fixing ? <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}
-                صلّح الكل ({stale.length})
-              </Button>
-            ) : null}
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
+          ) : null}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

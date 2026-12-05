@@ -1,3 +1,5 @@
+import { arabicCount } from "./format";
+
 export type AuditLogEntityLabels = {
   students?: Record<string, string>;
   exams?: Record<string, string>;
@@ -181,12 +183,58 @@ function buildKnownSummary(
     return `اكتمل الإصلاح الأكاديمي لـ${total} ضمن ${batches} دفعة، مع تحديث ${logs} سجل فرصة تلقائي.`;
   }
 
-  if (action.includes("مكالمة") || action.includes("التواصل")) {
+  if (action.includes("إرجاع أكواد لم تكتمل")) {
+    const count = Math.trunc(Number(data.count) || 0);
+    return count > 0
+      ? `فحص إرجاع الأكواد: أُرجع ${arabicCount(count, "كود واحد", "كودين", "أكواد", "كود")} لم تكتمل خطوات إغلاقها`
+      : "فحص إرجاع الأكواد: لا توجد أكواد ناقصة";
+  }
+
+  // A call's status change only; deleting a call note and the like get a title.
+  if ((action.includes("مكالمة") || action.includes("التواصل")) && ("status" in data || "completed" in data)) {
     const status = String(data.status || (data.completed ? "تم الاتصال" : "بدون إجراء"));
     return `تم تحديث متابعة الاتصال مع ${student} إلى «${status}»${exam ? ` بخصوص ${exam}` : ""}.`;
   }
 
   return null;
+}
+
+/** Who or what the record is about, from the details it saved. */
+function auditSubject(data: Record<string, unknown> | null, labels: AuditLogEntityLabels): string {
+  if (!data) return "";
+  const after = data.after && typeof data.after === "object" ? (data.after as Record<string, unknown>) : null;
+  const candidates = [
+    entityLabel("studentId", data.studentId, labels),
+    data.studentName,
+    entityLabel("examId", data.examId, labels),
+    data.examName,
+    data.name,
+    data.title,
+    data.label,
+    after?.name,
+    after?.label,
+    data.username,
+  ];
+  for (const value of candidates) {
+    if (typeof value !== "string") continue;
+    const text = value.trim();
+    if (text && text.length <= 80) return text;
+  }
+  return "";
+}
+
+/**
+ * A title built from the record itself when no sentence is known for it:
+ * the action, the section when the action is a bare verb («حذف — الامتحانات»),
+ * then who or what it was about («حذف ملاحظة مكالمة — علي جاسم»).
+ */
+function auditTitle(input: AuditLogInput, data: Record<string, unknown> | null, labels: AuditLogEntityLabels): string {
+  const action = String(input.action || "").trim();
+  const section = String(input.module || "").trim();
+  const subject = auditSubject(data, labels);
+  if (!action) return [section || "عملية", subject].filter(Boolean).join(" — ");
+  if (!/\s/.test(action) && section) return `${action} — ${section}${subject ? ` · ${subject}` : ""}`;
+  return subject ? `${action} — ${subject}` : action;
 }
 
 export function extractAuditEntityIds(details?: string | null): {
@@ -210,7 +258,7 @@ export function formatAuditLogDisplay(
   const rawDetails = String(input.details || "").trim();
   if (!rawDetails) {
     return {
-      summary: "تم تنفيذ العملية بدون تفاصيل إضافية.",
+      summary: auditTitle(input, null, labels),
       items: [],
       technicalDetails: null,
       isStructured: false,
@@ -243,16 +291,8 @@ export function formatAuditLogDisplay(
     ];
   });
 
-  const knownSummary = buildKnownSummary(input, data, labels);
-  const fallbackSummary = items.length
-    ? items
-        .slice(0, 3)
-        .map((item) => `${item.label}: ${item.value}`)
-        .join(" — ")
-    : "تم تنفيذ العملية بنجاح، والتفاصيل التقنية متاحة عند الحاجة.";
-
   return {
-    summary: knownSummary || fallbackSummary,
+    summary: buildKnownSummary(input, data, labels) || auditTitle(input, data, labels),
     items,
     technicalDetails: rawDetails,
     isStructured: true,

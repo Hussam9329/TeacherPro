@@ -1,0 +1,79 @@
+/* «لوحة النظام» — what sits on top of the dashboard rules in globals.css:
+   panels as tall as their content, quiet zeros in «اليوم», and the
+   «إحصائيات الطلبة» totals that stand in for the plot on a phone. Rules that
+   change a globals.css rule are scoped under .tp-dashboard so they win
+   whatever the load order. */
+
+/* «يحتاج انتباهك» beside the chart keeps its own height. */
+.tp-dashboard .tp-dashboard__insights { align-items: start; }
+
+/* A zero is quieter than a number that happened. */
+.tp-dashboard .tp-today__value[data-zero] { color: color-mix(in srgb, var(--muted-foreground) 55%, transparent); }
+
+/* «إحصائيات الطلبة» on a phone: the three totals and «عرض الرسم البياني»;
+   the plot opens under them. From 40rem the plot shows as before. */
+.tp-trend__totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+.tp-trend__totals li {
+  display: grid;
+  gap: 0.15rem;
+  min-inline-size: 0;
+  padding: 0.65rem 0.4rem;
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  border-radius: 0.9rem;
+}
+.tp-trend__totals-value { color: var(--foreground); font-size: 1.3rem; font-weight: 900; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.tp-trend__totals-value[data-zero] { color: color-mix(in srgb, var(--muted-foreground) 55%, transparent); }
+.tp-trend__totals-label { color: var(--muted-foreground); font-size: 0.78rem; font-weight: 700; overflow-wrap: anywhere; }
+.tp-trend__toggle {
+  justify-self: center;
+  align-self: center;
+  min-block-size: 2.5rem;
+  padding-inline: 1rem;
+  border-radius: 999px;
+  color: var(--tp-gold-ink);
+  font-size: 0.875rem;
+  font-weight: 800;
+  touch-action: manipulation;
+}
+.tp-trend__toggle:hover { background: color-mix(in srgb, var(--tp-gold) 10%, transparent); }
+.tp-trend__toggle:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.tp-trend__plot:not([data-open]) { display: none; }
+@container dashboard (min-width: 40rem) {
+  .tp-trend__totals,
+  .tp-trend__toggle { display: none; }
+  .tp-trend__plot:not([data-open]) { display: block; }
+}
+
+/* No event in the whole period: one line over the empty plot, and a way to a
+   longer period. */
+.tp-trend__quiet {
+  position: absolute;
+  inset: 0 0 34px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.35rem;
+  background: color-mix(in srgb, var(--card) 70%, transparent);
+  text-align: center;
+  pointer-events: none;
+}
+.tp-trend__quiet-title { margin: 0; color: var(--foreground); font-size: 0.95rem; font-weight: 800; }
+.tp-trend__quiet-action {
+  min-block-size: 2.25rem;
+  padding-inline: 0.9rem;
+  border-radius: 999px;
+  color: var(--tp-gold-ink);
+  font-size: 0.82rem;
+  font-weight: 800;
+  pointer-events: auto;
+}
+.tp-trend__quiet-action:hover { background: color-mix(in srgb, var(--tp-gold) 10%, transparent); }
+.tp-trend__quiet-action:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }

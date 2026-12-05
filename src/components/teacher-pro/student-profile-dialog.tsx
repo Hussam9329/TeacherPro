@@ -67,7 +67,7 @@ type StudentProfileDialogProps = {
 
 type StoryFilter = "all" | StoryCategory;
 const STORY_FILTERS: Array<[StoryFilter, string]> = [
-  ["all", "كلشي"],
+  ["all", "الكل"],
   ["grades", "الدرجات"],
   ["decisions", "الفرص والقرارات"],
   ["follow", "المتابعة"],
@@ -170,7 +170,7 @@ function InfoBox({ label, value }: { label: string; value: React.ReactNode }) {
 
 // The retired grace placeholder is not a result: show it as nothing recorded.
 function profileGradeStatus(status: string | null | undefined): string {
-  return status === LEGACY_GRACE_PLACEHOLDER_STATUS ? "ماكو نتيجة" : String(status || "");
+  return status === LEGACY_GRACE_PLACEHOLDER_STATUS ? "لا توجد نتيجة" : String(status || "");
 }
 
 function humanizeProfileText(value: unknown): string {
@@ -353,6 +353,7 @@ export function StudentProfileDialog({
   const tabsRef = useRef<HTMLDivElement | null>(null);
   const dialogRef = useRef<HTMLElement | null>(null);
   const initialFocusRef = useRef<HTMLButtonElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const onOpenChangeRef = useRef(onOpenChange);
   const [isMounted, setIsMounted] = useState(false);
@@ -648,7 +649,10 @@ export function StudentProfileDialog({
       }
     };
     document.addEventListener("keydown", handleKeyDown);
-    const focusFrame = window.requestAnimationFrame(() => initialFocusRef.current?.focus());
+    // «رجوع» on a phone, × on a wider screen: focus whichever is shown.
+    const focusFrame = window.requestAnimationFrame(() =>
+      (initialFocusRef.current?.offsetParent ? initialFocusRef.current : closeButtonRef.current)?.focus(),
+    );
 
     return () => {
       window.cancelAnimationFrame(focusFrame);
@@ -784,7 +788,7 @@ export function StudentProfileDialog({
             <details className="rounded-2xl border bg-muted/30 p-3">
               <summary className="cursor-pointer font-black">الدرجات القديمة ({oldGrades.length})</summary>
               <div className="mt-3 max-h-72 space-y-2 overflow-y-auto">
-                {oldGrades.length === 0 ? <p className="text-xs text-muted-foreground">ماكو درجات</p> : oldGrades.map((grade) => (
+                {oldGrades.length === 0 ? <p className="text-xs text-muted-foreground">لا توجد درجات</p> : oldGrades.map((grade) => (
                   <div key={String(grade.id)} className="rounded-xl bg-background p-3 text-xs">
                     <p><b>{grade.exam?.name || "امتحان"}</b> — {profileGradeStatus(grade.status) || "—"} {grade.score !== null && grade.score !== undefined ? <b>({grade.score})</b> : null}</p>
                     <p className="mt-1 text-muted-foreground"><b>{profileDay(grade.exam?.date || grade.updatedAt || grade.createdAt)}</b></p>
@@ -795,7 +799,7 @@ export function StudentProfileDialog({
             <details className="rounded-2xl border bg-muted/30 p-3">
               <summary className="cursor-pointer font-black">الفرص والإجراءات القديمة ({oldOpportunities.length})</summary>
               <div className="mt-3 max-h-72 space-y-2 overflow-y-auto">
-                {oldOpportunities.length === 0 ? <p className="text-xs text-muted-foreground">ماكو حركات</p> : oldOpportunities.map((log) => (
+                {oldOpportunities.length === 0 ? <p className="text-xs text-muted-foreground">لا توجد حركات</p> : oldOpportunities.map((log) => (
                   <div key={String(log.id)} className="rounded-xl bg-background p-3 text-xs">
                     <p className="font-bold">{displayOpportunityAction(log.action) || "حركة"} {log.amount ? `— ${log.amount}` : ""}</p>
                     <p className="mt-1 break-words text-muted-foreground">{humanizeProfileText(displayReasonText(log.reason)) || "—"} — <b>{profileDay(log.date)}</b></p>
@@ -817,7 +821,7 @@ export function StudentProfileDialog({
             <details className="rounded-2xl border bg-muted/30 p-3">
               <summary className="cursor-pointer font-black">الملاحظات القديمة ({oldNotes.length})</summary>
               <div className="mt-3 max-h-72 space-y-2 overflow-y-auto">
-                {oldNotes.length === 0 ? <p className="text-xs text-muted-foreground">ماكو ملاحظات</p> : oldNotes.map((note) => (
+                {oldNotes.length === 0 ? <p className="text-xs text-muted-foreground">لا توجد ملاحظات</p> : oldNotes.map((note) => (
                   <div key={String(note.id)} className="rounded-xl bg-background p-3 text-xs">
                     <p className="font-bold">{note.kind || "ملاحظة"} — <b>{profileDay(note.date)}</b></p>
                     <p className="mt-1 break-words text-muted-foreground">{note.text || "—"}</p>
@@ -828,7 +832,7 @@ export function StudentProfileDialog({
             <details className="rounded-2xl border bg-muted/30 p-3">
               <summary className="cursor-pointer font-black">نسخ درجات الإجازات القديمة ({oldLeaveGradeBackups.length})</summary>
               <div className="mt-3 max-h-72 space-y-2 overflow-y-auto">
-                {oldLeaveGradeBackups.length === 0 ? <p className="text-xs text-muted-foreground">ماكو نسخ درجات</p> : oldLeaveGradeBackups.map((backup) => (
+                {oldLeaveGradeBackups.length === 0 ? <p className="text-xs text-muted-foreground">لا توجد نسخ درجات</p> : oldLeaveGradeBackups.map((backup) => (
                   <div key={String(backup.id)} className="rounded-xl bg-background p-3 text-xs">
                     <p className="font-bold">{backup.exam?.name || "امتحان"} — {backup.status || "—"} {backup.score !== null && backup.score !== undefined ? `(${backup.score})` : ""}</p>
                     <p className="mt-1 break-words text-muted-foreground">{backup.notes ? shortGradeNoteText(backup.notes) : "بدون ملاحظات"} — {profileDay(backup.gradeUpdatedAt || backup.gradeCreatedAt || backup.createdAt)}</p>
@@ -880,12 +884,12 @@ export function StudentProfileDialog({
   ].filter((term) => term.value > 0) : [];
   // The chapter's exams counted as the summary counts them, in its words.
   const tiles = story && story.stripChapterName ? [
-    { key: "total", label: "امتحان بهالفصل", value: story.counts.total, tone: undefined },
+    { key: "total", label: "امتحانات هذا الفصل", value: story.counts.total, tone: undefined },
     { key: "pass", label: "نجاح", value: story.counts.pass, tone: "pass" },
     { key: "fail", label: "راسب بدون خصم", value: story.counts.fail, tone: "fail" },
     { key: "loss", label: "درجة خصم", value: story.counts.loss, tone: "loss" },
     { key: "absent", label: "غياب", value: story.counts.absent, tone: "loss" },
-    { key: "neutral", label: "ما انحسب", value: story.counts.neutral, tone: undefined },
+    { key: "neutral", label: "غير محتسب", value: story.counts.neutral, tone: undefined },
     { key: "pending", label: "معلّقة", value: story.counts.pending, tone: "fail" },
     { key: "missing", label: "ما انكتبت", value: story.counts.missing, tone: undefined },
   ].filter((tile) => tile.key === "total" || tile.value > 0) : [];
@@ -916,7 +920,7 @@ export function StudentProfileDialog({
   ) : view !== "overview" ? (
     <>
       {visibleStudentLog.length === 0 ? (
-        <EmptyState compact title={storyFilter === "all" ? "ما صار شي لهذا الطالب بعد" : "ماكو شي بهالتصنيف"} />
+        <EmptyState compact title={storyFilter === "all" ? "لا توجد أحداث لهذا الطالب بعد" : "لا يوجد شيء في هذا التصنيف"} />
       ) : (
         <div className="tp-story__list">
           {visibleStudentLog.map(({ group, day, event }, index) => {
@@ -998,7 +1002,7 @@ export function StudentProfileDialog({
             {chapterCardsState === "failed" ? (
               <div role="alert"><EmptyState compact icon={AlertCircle} title="تعذر تحميل ملف الطالب." /></div>
             ) : examRows.length === 0 ? (
-              <EmptyState compact title="ماكو امتحانات أو حركات لعرضها" />
+              <EmptyState compact title="لا توجد امتحانات أو حركات لعرضها" />
             ) : (
               <div className="tp-pf-exams">
                 <div className="tp-pf-exams__head" aria-hidden="true">
@@ -1068,7 +1072,7 @@ export function StudentProfileDialog({
               {chapterCardsState === "failed" ? (
                 <div role="alert"><EmptyState compact icon={AlertCircle} title="تعذر تحميل ملف الطالب." /></div>
               ) : !overview || overview.moves.length === 0 ? (
-                <EmptyState compact title="ماكو امتحانات أو حركات لعرضها" />
+                <EmptyState compact title="لا توجد امتحانات أو حركات لعرضها" />
               ) : (
                 <ol className="tp-pf-moves">
                   {overview.moves.slice(0, MOVES_SHOWN).map(({ row, after }) => {
@@ -1137,17 +1141,18 @@ export function StudentProfileDialog({
               ref={initialFocusRef}
               type="button"
               onClick={() => onOpenChange(false)}
-              className="tp-student-profile__control border-primary/25 bg-primary/10 font-black text-primary hover:bg-primary/15"
+              className="tp-student-profile__control tp-student-profile__back border-primary/25 bg-primary/10 font-black text-primary hover:bg-primary/15"
               aria-label="الرجوع من ملف الطالب"
             >
               <ArrowRightIcon className="size-4 shrink-0" />
-              <span className="hidden sm:inline">رجوع</span>
+              <span>رجوع</span>
             </button>
             <p className="tp-pf-topbar">ملف الطالب <span>{profileStudent.name}</span></p>
             <button
+              ref={closeButtonRef}
               type="button"
               onClick={() => onOpenChange(false)}
-              className="tp-student-profile__control border-border bg-background text-muted-foreground hover:bg-muted"
+              className="tp-student-profile__control tp-student-profile__close border-border bg-background text-muted-foreground hover:bg-muted"
               aria-label="إغلاق ملف الطالب"
             >
               <XIcon className="size-4 shrink-0" />
