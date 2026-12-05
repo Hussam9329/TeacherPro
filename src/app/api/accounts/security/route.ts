@@ -122,7 +122,9 @@ export async function GET(req: NextRequest) {
           ? authSecret.length >= 32
             ? 'مفعّل وبطول مناسب.'
             : 'مفعّل لكنه قصير. الأفضل 32 حرفاً أو أكثر.'
-          : 'غير مفعّل. يجب ضبط TEACHERPRO_AUTH_SECRET في النظام.',
+          : 'غير مفعّل. يجب ضبط مفتاح الجلسات في إعدادات الخادم.',
+        // The variable's name is for the programmer only: shown as a tooltip.
+        envVar: 'TEACHERPRO_AUTH_SECRET',
       },
       {
         id: 'bot-token',
@@ -131,7 +133,8 @@ export async function GET(req: NextRequest) {
         severity: Boolean(botToken) ? (botToken.length >= 32 ? 'ok' : 'warn') : 'warn',
         message: Boolean(botToken)
           ? 'مفعّل في متغيرات البيئة. لا يتم كشف قيمته في الواجهة.'
-          : 'غير مضبوط. سيُرفض وصول البوت حتى تضبط TEACHERPRO_BOT_INGEST_TOKEN.',
+          : 'مفتاح ربط البوت غير مضبوط، فيُرفض وصول البوت حتى يُضبط.',
+        envVar: 'TEACHERPRO_BOT_INGEST_TOKEN',
       },
       {
         id: 'admin-account',

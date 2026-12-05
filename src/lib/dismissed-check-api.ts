@@ -15,7 +15,7 @@ export async function saveDismissedCheck(studentId: string, checked: boolean, ex
     timer = setTimeout(() => {
       // Aborting does not prove whether the server committed. The manager
       // re-reads the authoritative value; this request is never sent twice.
-      reject(new Error("تأخر تأكيد الحفظ. يجري التحقق من حالة اغلاق الكود."));
+      reject(new Error("تأخر تأكيد الحفظ. يجري التحقق من حالة إغلاق الكود."));
       controller.abort();
     }, 30_000);
   });
@@ -28,11 +28,11 @@ export async function saveDismissedCheck(studentId: string, checked: boolean, ex
     });
     // An unreadable reply falls through to the confirmation check below, which re-reads the saved value.
     const data = await response.json().catch(() => null);
-    if (!response.ok) throw new Error(data?.error || "تعذر حفظ اغلاق كود الطالب.");
+    if (!response.ok) throw new Error(data?.error || "تعذر حفظ إغلاق كود الطالب.");
     if (!data?.student || data.student.id !== studentId ||
         typeof data.student.dismissedChecked !== "boolean" ||
         !Number.isSafeInteger(data.student.dismissedCheckEpoch)) {
-      throw new Error("تعذر تأكيد حالة اغلاق الكود. يجري تحديثها من النظام.");
+      throw new Error("تعذر تأكيد حالة إغلاق الكود. يجري تحديثها من النظام.");
     }
     return data.student as DismissedCheckSnapshot;
   };

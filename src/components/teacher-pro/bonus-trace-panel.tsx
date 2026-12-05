@@ -134,7 +134,7 @@ export function BonusTracePanel({ studentId, refreshKey, onRecalculated }: {
             <p className="tp-btrace__fixed" role="status">انحسب الطالب من جديد وانحفظ: الفرص {trace.stored.opportunities} ومكافآت الفصل {trace.stored.bonuses}.</p>
           ) : null}
           {trace.events.length === 0 ? (
-            <p className="tp-btrace__rule">ما كو نتائج بهذا الفصل.</p>
+            <p className="tp-btrace__rule">لا توجد نتائج في هذا الفصل.</p>
           ) : (
             <ol className="tp-btrace__list">
               {trace.events.map((event, index) => {

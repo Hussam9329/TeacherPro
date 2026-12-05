@@ -148,7 +148,7 @@ export function GradeEntrySheet({
                 icon={entrySheetError ? AlertCircle : SearchX}
                 title={entrySheetError
                   ? "تعذر تحميل طلاب هذا الامتحان."
-                  : "ماكو طلاب مطابقون للفلاتر أو للدورات المربوطة بفصل نشط."}
+                  : "لا يوجد طلاب مطابقون للفلاتر أو للدورات المربوطة بفصل نشط."}
               />
             )
           ) : (
@@ -433,7 +433,7 @@ export function GradeEntrySheet({
                         <Badge
                           variant={
                             cls.type === "ok"
-                              ? "default"
+                              ? "success"
                               : cls.type === "danger"
                                 ? "destructive"
                                 : cls.type === "warn"

@@ -1,5 +1,5 @@
 // Background timers outside the dialogs (the sidebar's shortcut numbers and
-// the admin's «منو شغال هسه») and the shared user-presence module they use with
+// the admin's «الموجودون الآن») and the shared user-presence module they use with
 // the layout: nothing is sent while the tab is hidden or nobody has used the
 // page for 15 minutes, and coming back reloads once, then the timer resumes.
 const assert = require('node:assert/strict');
@@ -175,7 +175,7 @@ const settle = () => new Promise((resolve) => setImmediate(resolve));
     console.log('PASS: shortcut numbers: no /api/stats/alerts while idle or hidden; one reload on return, then every 2 minutes again.');
   }
 
-  // The admin's «منو شغال هسه»: every 10 seconds while the panel is open.
+  // The admin's «الموجودون الآن»: every 10 seconds while the panel is open.
   {
     const page = fakePage();
     const loads = [];
@@ -231,7 +231,7 @@ const settle = () => new Promise((resolve) => setImmediate(resolve));
     assert.equal(page.intervalCount(), 0, 'closing stops the timer');
     assert.equal(page.listenerCount('window', 'pointermove'), 0);
     assert.equal(page.listenerCount('document', 'visibilitychange'), 0);
-    console.log('PASS: «منو شغال هسه»: no presence request while idle or hidden; one reload on return when due, then every 10 seconds again.');
+    console.log('PASS: «الموجودون الآن»: no presence request while idle or hidden; one reload on return when due, then every 10 seconds again.');
   }
 })().catch((error) => {
   console.error(error);

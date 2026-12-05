@@ -139,7 +139,7 @@ function leaveExamCountText(count: number): string {
 }
 
 function leaveCountText(count: number): string {
-  if (count === 0) return "ماكو إجازات";
+  if (count === 0) return "لا توجد إجازات";
   if (count === 1) return "إجازة واحدة";
   if (count === 2) return "إجازتان";
   if (count <= 10) return `${count} إجازات`;
@@ -277,13 +277,12 @@ function LeavesSummaryPanel({ summary }: { summary: StudentLeaveSummary }) {
   );
 }
 
-/** The open tile of a list card; the whole card is the button, this is its sign. */
+/** The small open sign at the end of a list card; the whole card is the button. */
 function OpenTile({ canManage }: { canManage: boolean }) {
   return (
     <span className="tp-leave-card__open" aria-hidden="true">
-      <span className="tp-leave-card__open-icon"><ChevronLeft /></span>
-      <span className="tp-leave-card__open-text">إجازات الطالب</span>
-      <span className="tp-leave-card__open-hint">{canManage ? "عرض وإضافة وتعديل" : "عرض الإجازات"}</span>
+      {canManage ? "إدارة الإجازات" : "عرض الإجازات"}
+      <ChevronLeft />
     </span>
   );
 }
@@ -920,12 +919,12 @@ export function LeavesDialog({ open, onOpenChange, canManage }: Props) {
             <EmptyState
               icon={listQuery ? Search : CalendarCheck}
               title={listQuery
-                ? "ماكو طالب يطابق البحث."
+                ? "لا يوجد طالب يطابق البحث."
                 : filter === "current"
-                  ? "ماكو إجازات سارية أو قادمة."
+                  ? "لا توجد إجازات سارية أو قادمة."
                   : filter === "past"
-                    ? "ماكو إجازات منتهية."
-                    : "ماكو إجازات. ابحث عن الطالب لإضافة أول إجازة."}
+                    ? "لا توجد إجازات منتهية."
+                    : "لا توجد إجازات. ابحث عن الطالب لإضافة أول إجازة."}
             />
           )}
           {list && list.students.length > 0 && (
@@ -947,9 +946,9 @@ export function LeavesDialog({ open, onOpenChange, canManage }: Props) {
                           <span className="tp-leave-card__fact-label"><MessageCircle aria-hidden="true" />التواصل</span>
                           <TelegramButton student={row} />
                         </div>
+                        <OpenTile canManage={canManage} />
                       </div>
                     </div>
-                    <OpenTile canManage={canManage} />
                   </div>
                 </li>
               ))}
@@ -1044,7 +1043,7 @@ export function LeavesDialog({ open, onOpenChange, canManage }: Props) {
           <EmptyState
             compact
             icon={CalendarCheck}
-            title="ماكو إجازات"
+            title="لا توجد إجازات"
             action={canManage ? (
               <Button type="button" onClick={startAdd} disabled={busy || Boolean(selectedLeaveStudentBlockedReason)} title={selectedLeaveStudentBlockedReason || undefined}>
                 <CalendarPlus className="size-4" aria-hidden="true" />إضافة إجازة
@@ -1159,7 +1158,7 @@ export function LeavesDialog({ open, onOpenChange, canManage }: Props) {
           </fieldset>
 
           <details className="tp-leaves__extra" open={Boolean(form.notes) || undefined}>
-            <summary>تفاصيل إضافية (اختياري)</summary>
+            <summary>تفاصيل إضافية (اختياري)<ChevronDown className="tp-leaves__summary-chevron" aria-hidden="true" /></summary>
             <div className="tp-modal__fields">
               <label className="tp-modal__field">
                 <span>ملاحظات</span>
@@ -1193,7 +1192,7 @@ export function LeavesDialog({ open, onOpenChange, canManage }: Props) {
           <p role="alert" className="tp-modal__error"><AlertCircle aria-hidden="true" />{selectedLeaveStudentBlockedReason}</p>
         )}
         {noCourseExams && (
-          <p role="alert" className="tp-leaves__warning">ماكو امتحانات تابعة لدورة هذا الطالب حالياً، لذلك لا يمكن تسجيل إجازة امتحان له.</p>
+          <p role="alert" className="tp-leaves__warning">لا توجد امتحانات تابعة لدورة هذا الطالب حالياً، لذلك لا يمكن تسجيل إجازة امتحان له.</p>
         )}
         {periodDatesReversed && (
           <p role="alert" className="tp-leaves__warning">تاريخ البداية بعد تاريخ النهاية. سيعتمد النظام الفترة {leaveDateRangeText}.</p>
@@ -1230,7 +1229,7 @@ export function LeavesDialog({ open, onOpenChange, canManage }: Props) {
           <p className="tp-modal__summary">{leaveSummary}</p>
           {periodPreviewExamCount !== null && periodPreviewExamCount > 0 && (
             <details key={`${studentId}:${form.dateFrom}:${form.dateTo}`} className="tp-leaves__covered">
-              <summary>عرض الامتحانات المشمولة ({periodPreviewExamCount})</summary>
+              <summary>عرض الامتحانات المشمولة ({periodPreviewExamCount})<ChevronDown className="tp-leaves__summary-chevron" aria-hidden="true" /></summary>
               <ul>
                 {leavePreview.periodExams.map(exam => (
                   <li key={exam.id}>

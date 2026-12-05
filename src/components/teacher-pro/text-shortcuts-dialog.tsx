@@ -28,6 +28,7 @@ import {
 } from "@/lib/text-shortcuts";
 import { toast } from "@/lib/user-toast";
 import { EmptyState, LoadingState } from "./ui-kit";
+import { arabicCount } from "@/lib/format";
 
 type Draft = { mode: "add"; id: string; label: string; text: string } | { mode: "edit"; shortcut: TextShortcut; label: string; text: string };
 
@@ -214,7 +215,7 @@ export function TextShortcutsDialog({ open, onOpenChange }: { open: boolean; onO
           maxLength={TEXT_SHORTCUT_LABEL_MAX}
           autoFocus
           disabled={saving}
-          placeholder="مثلاً: شرح الآلية"
+          placeholder="مثال: شرح الآلية"
           onChange={(event) => setDraft({ ...current, label: event.target.value })}
         />
       </label>
@@ -227,7 +228,7 @@ export function TextShortcutsDialog({ open, onOpenChange }: { open: boolean; onO
           maxLength={TEXT_SHORTCUT_TEXT_MAX}
           rows={8}
           disabled={saving}
-          placeholder="عزيزي الطالب، آلية النظام كالآتي..."
+          placeholder="مثال: عزيزي الطالب، آلية النظام كالآتي…"
           onChange={(event) => setDraft({ ...current, text: event.target.value })}
         />
         <small className="tp-shortcuts__counter">{current.text.length} من {TEXT_SHORTCUT_TEXT_MAX} حرف</small>
@@ -260,7 +261,7 @@ export function TextShortcutsDialog({ open, onOpenChange }: { open: boolean; onO
 
         <div className="tp-modal__body">
           <div className="tp-modal__toolbar">
-            <span className="tp-modal__count" aria-live="polite">{loaded ? `${shortcuts.length} زر` : ""}</span>
+            <span className="tp-modal__count" aria-live="polite">{loaded && shortcuts.length > 0 ? arabicCount(shortcuts.length, "زر واحد", "زرّين", "أزرار", "زر") : ""}</span>
             <div className="tp-modal__tools">
               {loaded && shortcuts.length > 0 ? (
                 <Button
@@ -274,7 +275,8 @@ export function TextShortcutsDialog({ open, onOpenChange }: { open: boolean; onO
                   {managing ? "خلصت التعديل" : "تعديل الأزرار"}
                 </Button>
               ) : null}
-              {loaded ? (
+              {/* With no buttons yet, «زر جديد» is the empty state's own action. */}
+              {loaded && shortcuts.length > 0 ? (
                 <Button type="button" size="sm" disabled={atLimit || draft?.mode === "add"} onClick={startAdd}>
                   <Plus aria-hidden="true" />
                   زر جديد
@@ -301,7 +303,7 @@ export function TextShortcutsDialog({ open, onOpenChange }: { open: boolean; onO
           ) : loaded && shortcuts.length === 0 && draft?.mode !== "add" ? (
             <EmptyState
               icon={MessageSquareText}
-              title="ما كو أزرار بعد"
+              title="لا توجد أزرار بعد"
               description="سوِّ زر لكل كليشة تكررها، مثل «شرح الآلية»، وبضغطة وحدة ينسخ نصها."
               action={<Button type="button" onClick={startAdd}><Plus aria-hidden="true" /> زر جديد</Button>}
             />

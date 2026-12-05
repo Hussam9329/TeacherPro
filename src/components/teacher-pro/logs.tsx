@@ -2,12 +2,14 @@
 
 import { useUrlNumberState, useUrlState } from "@/hooks/use-url-state";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { RefreshCw, ScrollText } from "lucide-react";
+import { ChevronDown, RefreshCw, ScrollText, type LucideIcon } from "lucide-react";
+import { SECTION_ICONS } from "./section-icons";
 import { EmptyState, ErrorState, LoadingState, ListPagination } from "./ui-kit";
 import { logApi } from "@/lib/api";
 import { emitTeacherProDataChanged } from "@/lib/teacherpro-sync";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DateInput } from "@/components/ui/date-input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -25,7 +27,7 @@ import {
 import { ExportDialog, type ExportColumn } from "./export-dialog";
 import { ListToolbar, type ListChipTone } from "./list-toolbar";
 import { humanizeTeacherProText } from "@/lib/teacherpro-language";
-import { formatAppDate, formatAppTime } from "@/lib/format";
+import { formatAppDate, formatAppNumber, formatAppTime } from "@/lib/format";
 import { baghdadTodayKey, formatBaghdadDateTime, toBaghdadDateTimeLocal } from "@/lib/baghdad-time";
 import {
   REGISTRATION_PRESET_LABELS,
@@ -82,9 +84,19 @@ function moduleTone(module: string): ListChipTone | undefined {
   return "muted";
 }
 
-function moduleInitial(module: string) {
-  const word = String(module || "").replace(/^(ال|إدارة\s+|سجل\s+)/, "").replace(/^ال/, "");
-  return word.charAt(0) || "•";
+/** The section a record's module belongs to, for its sidebar icon. */
+function moduleIcon(module: string): LucideIcon {
+  if (/مفصول/.test(module)) return SECTION_ICONS["dismissed-management"];
+  if (/فرص/.test(module)) return SECTION_ICONS.opportunities;
+  if (/امتحان/.test(module)) return SECTION_ICONS["exam-records"];
+  if (/درج/.test(module)) return SECTION_ICONS["grade-entry"];
+  if (/مكالم|متابعة|إجاز|سماح/.test(module)) return SECTION_ICONS["follow-up-calls"];
+  if (/حساب|أمان|دخول|صلاحي|أدوار/.test(module)) return SECTION_ICONS.accounts;
+  if (/فصل|فصول/.test(module)) return SECTION_ICONS.chapters;
+  if (/دورة|دورات/.test(module)) return SECTION_ICONS.courses;
+  if (/جماعية/.test(module)) return SECTION_ICONS["student-bulk-import"];
+  if (/طلاب|طالب|تليگرام|تسجيل/.test(module)) return SECTION_ICONS["student-registry"];
+  return SECTION_ICONS.logs;
 }
 
 function formatLogClock(value: string) {
@@ -399,28 +411,24 @@ export function LogsView() {
               <>
                 <div className="space-y-1.5">
                   <Label htmlFor="logs-date-from" className="text-xs font-bold">من تاريخ</Label>
-                  <Input
+                  <DateInput
                     id="logs-date-from"
-                    type="date"
-                    dir="ltr"
                     max={logsTodayKey}
                     value={dateFilter.from}
-                    onChange={(e) => {
-                      setDateFromInput(e.target.value);
+                    onChange={(value) => {
+                      setDateFromInput(value);
                       setPage(1);
                     }}
                   />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="logs-date-to" className="text-xs font-bold">إلى تاريخ</Label>
-                  <Input
+                  <DateInput
                     id="logs-date-to"
-                    type="date"
-                    dir="ltr"
                     max={logsTodayKey}
                     value={dateFilter.to}
-                    onChange={(e) => {
-                      setDateToInput(e.target.value);
+                    onChange={(value) => {
+                      setDateToInput(value);
                       setPage(1);
                     }}
                   />
@@ -446,7 +454,7 @@ export function LogsView() {
         }
         summary={
           <>
-            المعروض <b>{logs.length}</b> من <b>{totalCount}</b>
+            المعروض <b>{logs.length}</b> من <b>{formatAppNumber(totalCount)}</b>
             {totalCount !== systemTotalCount ? <> · بالنظام كله {systemTotalCount}</> : null}
             {loading ? <> · جارٍ التحميل…</> : null}
           </>
@@ -464,19 +472,24 @@ export function LogsView() {
                 const items = log.display?.items || [];
                 const technical = log.display?.technicalDetails;
                 const hasMore = items.length > 0 || Boolean(technical);
+                const ModuleIcon = moduleIcon(log.module);
+                const summary = log.display?.summary || log.details || log.action || "—";
+                const clock = formatLogClock(log.time);
                 const line = (
                   <>
                     <span className="tp-logs-row__icon" data-tone={moduleTone(log.module)} aria-hidden="true">
-                      {moduleInitial(log.module)}
+                      <ModuleIcon className="size-4" />
                     </span>
                     <span className="tp-logs-row__text">
-                      <span className="tp-logs-row__summary">{log.display?.summary || log.details || log.action || "—"}</span>
+                      <span className="tp-logs-row__summary">{summary}</span>
                       <span className="tp-logs-row__meta">
                         {log.userName || log.user || "النظام"} · {log.module || "—"}
-                        {log.action && log.display?.summary ? <> · {log.action}</> : null}
+                        {log.action && !summary.includes(log.action) ? <> · {log.action}</> : null}
+                        {/* On a phone the time joins this line instead of its own column. */}
+                        <span className="sm:hidden"> · {clock}</span>
                       </span>
                     </span>
-                    <time className="tp-logs-row__time" dateTime={log.time}>{formatLogClock(log.time)}</time>
+                    <time className="tp-logs-row__time max-sm:hidden" dateTime={log.time}>{clock}</time>
                   </>
                 );
                 return (
@@ -496,8 +509,11 @@ export function LogsView() {
                           ) : null}
                           <p className="text-[11px] text-muted-foreground">الوقت الكامل: {formatLogTime(log.time)}</p>
                           {technical ? (
-                            <details className="tp-logs-row__tech">
-                              <summary>عرض التفاصيل التقنية</summary>
+                            <details className="tp-logs-row__tech group">
+                              <summary className="inline-flex list-none items-center gap-1 [&::-webkit-details-marker]:hidden">
+                                <ChevronDown className="size-3.5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+                                عرض التفاصيل التقنية
+                              </summary>
                               <pre dir="ltr">{technical}</pre>
                             </details>
                           ) : null}
@@ -513,7 +529,7 @@ export function LogsView() {
           </section>
         ))}
         {!loading && !error && logs.length === 0 ? (
-          <EmptyState icon={ScrollText} title="ماكو سجلات حسب الفلترة الحالية." />
+          <EmptyState icon={ScrollText} title="لا توجد سجلات حسب الفلترة الحالية." />
         ) : null}
         {loading && logs.length === 0 ? (
           <LoadingState title="جاري تحميل السجلات..." />
@@ -523,6 +539,7 @@ export function LogsView() {
       <ListPagination
         page={page}
         totalPages={totalPages}
+        shown={logs.length}
         onPageChange={(next) => setPage(Math.min(totalPages, Math.max(1, next)))}
         disabled={loading}
         label="صفحات السجلات"

@@ -1,5 +1,5 @@
-/* ☢️ «إغلاق الكود» and the green «فتح الكود» on student cards: the same
-   pair as the «اغلاق الكودات» window, sized like the card's round buttons. */
+/* «إغلاق الكود» and the green «فتح الكود» on student cards: the same pair as
+   the «اغلاق الكودات» window, sized like the card's round buttons. */
 .tp-code-buttons { display: inline-flex; align-items: center; gap: 0.45rem; flex-shrink: 0; }
 
 .tp-code-buttons > button {
@@ -19,17 +19,25 @@
 .tp-code-buttons > button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .tp-code-buttons > button:disabled { cursor: not-allowed; }
 
-.tp-code-buttons__close {
-  border: 3px solid transparent;
-  background:
-    radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--status-danger-solid) 55%, white), var(--status-danger-solid) 55%, color-mix(in srgb, var(--status-danger-solid) 65%, black)) padding-box,
-    repeating-linear-gradient(45deg, var(--status-warning-vivid) 0 4px, var(--tp-deep) 4px 8px) border-box;
-  color: var(--status-warning-vivid);
-  box-shadow: 0 4px 12px -5px var(--status-danger-vivid);
+/* «إغلاق الكود»: a line lock and its words in a warm pill. */
+.tp-code-buttons > .tp-code-buttons__close {
+  display: inline-flex;
+  gap: 0.35rem;
+  inline-size: auto;
+  block-size: 2.1rem;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--status-warning-border);
+  border-radius: 999px;
+  background: var(--status-warning-bg);
+  color: var(--status-warning-fg);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
 }
-.tp-code-buttons__close svg { filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.55)); }
+.tp-code-buttons > .tp-code-buttons__close svg { inline-size: 0.95rem; block-size: 0.95rem; }
+.tp-code-buttons > .tp-code-buttons__close:not(:disabled):hover { transform: none; background: var(--status-warning-solid); color: var(--status-warning-on); }
 /* Closed: a green ring and a check, as in the window. */
-.tp-code-buttons__close[data-done] { box-shadow: 0 0 0 2px var(--status-success-vivid); opacity: 0.75; }
+.tp-code-buttons__close[data-done] { box-shadow: 0 0 0 2px var(--status-success-vivid); }
 .tp-code-buttons__close[data-done]::after {
   content: "✓";
   position: absolute;
@@ -54,6 +62,19 @@
 }
 .tp-code-buttons__open:not(:disabled):hover { background: var(--status-success-solid); color: var(--status-success-on); }
 .tp-code-buttons__open:disabled { opacity: 0.4; filter: grayscale(0.6); }
+/* Not closed yet: a clear status chip, not a faded button. */
+.tp-code-buttons > .tp-code-buttons__open[data-state="open"] {
+  inline-size: auto;
+  block-size: auto;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 1;
+  filter: none;
+  cursor: default;
+}
 
 /* Returned with the code still closed: the green button alone, with its words. */
 .tp-code-buttons > .tp-code-buttons__open--returned {
@@ -68,11 +89,12 @@
   white-space: nowrap;
 }
 
-/* Without the right, both stay visible but quiet. */
-.tp-code-buttons__close:disabled:not([data-done]) { opacity: 0.45; filter: grayscale(0.5); box-shadow: none; }
+/* Without the right, «إغلاق الكود» stays visible but quiet (its title says why). */
+.tp-code-buttons__close:disabled:not([data-done]) { opacity: 0.55; box-shadow: none; }
 
 @media (pointer: coarse) {
-  .tp-code-buttons > button { inline-size: 2.75rem; block-size: 2.75rem; }
+  .tp-code-buttons > button:not(.tp-code-buttons__close, [data-state="open"], .tp-code-buttons__open--returned) { inline-size: 2.75rem; block-size: 2.75rem; }
+  .tp-code-buttons > .tp-code-buttons__close { min-block-size: 2.75rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tp-code-buttons > button { transition: none; }

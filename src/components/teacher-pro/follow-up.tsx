@@ -27,7 +27,6 @@ import {
   Ban,
   CheckCircle2,
   ChartColumn,
-  ChevronLeft,
   FileText,
   HelpCircle,
   Info,
@@ -66,7 +65,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "@/lib/user-toast";
-import { formatAppDate } from "@/lib/format";
+import { formatAppDate, formatAppNumber } from "@/lib/format";
 import { normalizeTelegramIdentifier } from "@/lib/student-utils";
 import { StudentProfileDialog } from "./student-profile-dialog";
 import { CallPhoneQr } from "./call-phone-qr";
@@ -367,7 +366,7 @@ export function CallsWorkspace({ variant = "page" }: { variant?: "page" | "windo
 
   const callActor = currentUser();
   // The admin and the supervisors («إشراف كامل») oversee the calls: no
-  // batches, every student, and «منو شغال هسه».
+  // batches, every student, and «الموجودون الآن».
   const callActorIsAdmin = Boolean(callActor && (
     callActor.username?.trim().toLowerCase() === "admin" || callActor.roleId === "role_admin" ||
     callActor.permissions?.includes("system.oversight")
@@ -743,7 +742,7 @@ export function CallsWorkspace({ variant = "page" }: { variant?: "page" | "windo
     };
   }, [callWindowId]);
 
-  // The admin's «منو شغال هسه»: refreshed every few seconds while open.
+  // The admin's «الموجودون الآن»: refreshed every few seconds while open.
   const liveWindows = useLiveCallWindows(liveWindowsOpen);
 
   const takeCallBatch = () => {
@@ -894,7 +893,7 @@ export function CallsWorkspace({ variant = "page" }: { variant?: "page" | "windo
 
   const callStatValue = (value: number | undefined) => {
     if (callDatabaseStatsLoading && !callDatabaseStats) return "…";
-    return value ?? "—";
+    return value == null ? "—" : formatAppNumber(value);
   };
 
   const callExportRows = callRows.map((row) => ({
@@ -1296,7 +1295,7 @@ export function CallsWorkspace({ variant = "page" }: { variant?: "page" | "windo
             className="tp-call-card__contact-btn"
             data-kind="telegram"
             aria-disabled="true"
-            title={telegramHandle ? `المعرف ${telegramHandle} (لا يوجد يوزر)` : "ماكو معرف تليگرام"}
+            title={telegramHandle ? `المعرف ${telegramHandle} (لا يوجد يوزر)` : "لا يوجد معرف تليگرام"}
           >
             <Send aria-hidden="true" fill="currentColor" />تليگرام
           </span>
@@ -1458,7 +1457,7 @@ export function CallsWorkspace({ variant = "page" }: { variant?: "page" | "windo
         {noteHasConflict && (
           <div role="alert" className="tp-call-note__conflict">
             <p className="font-semibold">عدّل مستخدم آخر الملاحظة. تعديلك باقٍ في الحقل أعلاه.</p>
-            <p>المحفوظة الآن: {callNoteConflicts[noteDraftKey]?.notes || "ماكو ملاحظة"}</p>
+            <p>المحفوظة الآن: {callNoteConflicts[noteDraftKey]?.notes || "لا توجد ملاحظة"}</p>
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="outline" size="sm" disabled={noteSaving}
                 onClick={() => {
@@ -1581,7 +1580,7 @@ export function CallsWorkspace({ variant = "page" }: { variant?: "page" | "windo
       <div className="tp-qr-tile" data-empty="true">
         <span data-part="label">{icon}{label}</span>
         <span className="tp-qr-tile__placeholder" aria-hidden="true" />
-        <span data-part="phone">ماكو رقم</span>
+        <span data-part="phone">لا يوجد رقم</span>
       </div>
     );
 
@@ -1827,7 +1826,7 @@ export function CallsWorkspace({ variant = "page" }: { variant?: "page" | "windo
                     {renderCallGradeChip(row, item)}
                   </ul>
                 ) : (
-                  <p className="tp-modal__muted">ماكو امتحان محدد.</p>
+                  <p className="tp-modal__muted">لا يوجد امتحان محدد.</p>
                 )}
                 {/* The exam card already names a recorded action; add what it lacks. */}
                 {!focusCall ? (
@@ -1864,9 +1863,9 @@ export function CallsWorkspace({ variant = "page" }: { variant?: "page" | "windo
                   ))}
                 </div>
                 {displayedGradeItems.length === 0 ? (
-                  <EmptyState compact icon={FileText} title="ماكو درجات مسجلة لهذا الطالب ضمن امتحانات هذه الدورة." />
+                  <EmptyState compact icon={FileText} title="لا توجد درجات مسجلة لهذا الطالب ضمن امتحانات هذه الدورة." />
                 ) : historyGradeItems.length === 0 ? (
-                  <EmptyState compact icon={FileText} title="ماكو امتحانات إضافية لعرضها غير الامتحان المختار." />
+                  <EmptyState compact icon={FileText} title="لا توجد امتحانات إضافية لعرضها غير الامتحان المختار." />
                 ) : (
                   <ul className="tp-call-exams">
                     {historyGradeItems.map((gradeItem) => renderCallGradeChip(row, gradeItem))}
@@ -1928,7 +1927,8 @@ export function CallsWorkspace({ variant = "page" }: { variant?: "page" | "windo
                 setCallCourseId(value === "__none__" ? "" : value);
               }}
             >
-              <SelectTrigger id={`calls-course-${variant}`}>
+              {/* «بدون اختيار» reads as a hint, the same colour as the exam's. */}
+              <SelectTrigger id={`calls-course-${variant}`} className={callCourseId ? undefined : "text-muted-foreground/65"}>
                 <SelectValue placeholder="اختر الدورة" />
               </SelectTrigger>
               <SelectContent>
@@ -1941,7 +1941,6 @@ export function CallsWorkspace({ variant = "page" }: { variant?: "page" | "windo
               </SelectContent>
             </Select>
           </div>
-          <ChevronLeft className="tp-calls__arrow" aria-hidden="true" />
           <div className="tp-calls__field">
             <Label htmlFor={`calls-exam-${variant}`}>الامتحان</Label>
             <Select
@@ -1952,7 +1951,7 @@ export function CallsWorkspace({ variant = "page" }: { variant?: "page" | "windo
                 setCallGradePage(1);
               }}
             >
-              <SelectTrigger id={`calls-exam-${variant}`}>
+              <SelectTrigger id={`calls-exam-${variant}`} className={callExamId ? undefined : "text-muted-foreground/65"}>
                 <SelectValue placeholder="اختر الامتحان" />
               </SelectTrigger>
               <SelectContent>
@@ -1969,7 +1968,7 @@ export function CallsWorkspace({ variant = "page" }: { variant?: "page" | "windo
         <div className="tp-calls__export">
           {callActorIsAdmin && (
             <Button type="button" variant="outline" onClick={() => setLiveWindowsOpen(true)}>
-              <Users aria-hidden="true" />منو شغال هسه
+              <Users aria-hidden="true" />الموجودون الآن
             </Button>
           )}
           {callExamSelected ? (
@@ -2185,11 +2184,11 @@ export function CallsWorkspace({ variant = "page" }: { variant?: "page" | "windo
                     </Button>
                   </>
                 ) : (
-                  <p>ماكو أسماء باقية بدون حجز لهذا الامتحان والفلاتر الحالية.</p>
+                  <p>لا توجد أسماء باقية بدون حجز لهذا الامتحان والفلاتر الحالية.</p>
                 )}
               </div>
             ) : visibleCallRows.length === 0 ? (
-              <EmptyState title="ماكو طلاب مطابقون للدورة والامتحان والفلاتر الحالية." />
+              <EmptyState title="لا يوجد طلاب مطابقون للدورة والامتحان والفلاتر الحالية." />
             ) : (
               visibleCallRows.map(renderCallRow)
             )}
@@ -2210,7 +2209,7 @@ export function CallsWorkspace({ variant = "page" }: { variant?: "page" | "windo
               page={callSafePage}
               totalPages={callTotalPages}
               label="صفحات الطلاب"
-              summary={<>صفحة <b>{callSafePage}</b> من <b>{callTotalPages}</b> · المعروض في الصفحة: <b>{visibleCallRows.length}</b></>}
+              shown={visibleCallRows.length}
               onPageChange={(next) => {
                 if (next < callSafePage) {
                   setCallGradePage(Math.max(1, next));
@@ -2235,15 +2234,15 @@ export function CallsWorkspace({ variant = "page" }: { variant?: "page" | "windo
             <div className="tp-modal__hero">
               <span className="tp-modal__hero-icon" aria-hidden="true"><Users /></span>
               <DialogHeader className="tp-modal__heading">
-                <DialogTitle>منو شغال هسه</DialogTitle>
-                <p className="tp-modal__subtitle">نوافذ المكالمات المفتوحة، وكم اسم باقي بدفعة كل وحدة. تتحدث كل ١٠ ثواني.</p>
+                <DialogTitle>الموجودون الآن</DialogTitle>
+                <p className="tp-modal__subtitle">نوافذ المكالمات المفتوحة، وكم اسم باقي بدفعة كل وحدة. تتحدث كل 10 ثوانٍ.</p>
               </DialogHeader>
             </div>
             <div className="tp-modal__body">
               {liveWindows === null ? (
                 <p className="tp-modal__muted">جاري التحميل…</p>
               ) : liveWindows.length === 0 ? (
-                <EmptyState compact icon={Users} title="ماكو نافذة مكالمات مفتوحة هسه." />
+                <EmptyState compact icon={Users} title="لا توجد نافذة مكالمات مفتوحة الآن." />
               ) : (
                 <ul className="tp-call-live">
                   {liveWindows.map((window) => (

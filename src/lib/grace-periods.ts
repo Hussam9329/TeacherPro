@@ -191,9 +191,9 @@ export type GracePeriodListFilter = "all" | GracePeriodState;
 
 /** Smart filter of the grace list in «إدارة فترة السماح». */
 export const GRACE_PERIOD_LIST_FILTERS: ReadonlyArray<{ value: GracePeriodListFilter; label: string }> = [
-  { value: "all", label: "فترات السماح (الكل)" },
-  { value: "current", label: "فترات السماح (المستمرة)" },
-  { value: "past", label: "فترات السماح (المنتهية)" },
+  { value: "all", label: "الكل" },
+  { value: "current", label: "المستمرة" },
+  { value: "past", label: "المنتهية" },
 ];
 
 export function normalizeGracePeriodListFilter(value: unknown): GracePeriodListFilter {

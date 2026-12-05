@@ -12,7 +12,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-sm shadow-primary/20 hover:-translate-y-0.5 hover:bg-primary/90 hover:shadow-lg hover:shadow-primary/25",
+          "bg-action text-action-foreground shadow-sm shadow-action/20 hover:-translate-y-0.5 hover:bg-action/90 hover:shadow-lg hover:shadow-action/25",
         destructive:
           "border border-danger-line bg-danger-soft text-danger shadow-xs hover:-translate-y-0.5 hover:border-danger-solid hover:bg-danger-solid hover:text-danger-on hover:shadow-md hover:shadow-danger-vivid/25 focus-visible:border-danger-vivid focus-visible:ring-danger-vivid/25",
         outline:

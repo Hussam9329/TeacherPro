@@ -364,7 +364,7 @@ assert(
   callsDialogSource.includes('<CallsWorkspace variant="window" />') &&
     dashboardSource.includes('إدارة المكالمات') &&
     dashboardSource.includes('<CallsDialog open={callsOpen}') &&
-    layoutSource.includes('{ id: "follow-up-calls", title: "المكالمات", icon: PhoneCall }') &&
+    layoutSource.includes('{ id: "follow-up-calls", title: "المكالمات", icon: SECTION_ICONS["follow-up-calls"] }') &&
     followUp.includes('return <CallsWorkspace variant="page" />;'),
   'المكالمات تُفتح من زر «إدارة المكالمات» في لوحة النظام وتبقى تبويبة المكالمات بنفس الواجهة',
 );
@@ -487,7 +487,7 @@ assert(
       presence.includes('if (!oversees(principal)) {') &&
       followUp.includes('callWindowApi.close(callWindowId);') &&
       followUp.includes('window.setInterval(beat, CALL_WINDOW_HEARTBEAT_MS)') &&
-      followUp.includes('منو شغال هسه'),
+      followUp.includes('الموجودون الآن'),
     'النافذة المفتوحة تنبض وتسلّم دفعتها لما تنسد، والأدمن يشوف منو شغال وكم باقي عند كل واحد',
   );
   assert(

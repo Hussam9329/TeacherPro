@@ -3,6 +3,7 @@
 import { clearPageUrlState } from "@/hooks/use-url-state";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTeacherStore, type SectionId } from "@/lib/teacher-store";
+import { SECTION_ICONS } from "./section-icons";
 import { useShallow } from "zustand/react/shallow";
 import { ScheduledExamWorker } from "./scheduled-exam-worker";
 import { syncVersionApi } from "@/lib/api";
@@ -26,21 +27,6 @@ import {
 } from "@/lib/teacherpro-sync";
 import {
   LayoutDashboard,
-  BookOpen,
-  BookMarked,
-  UserPlus,
-  ClipboardList,
-  
-  UsersRound,
-  FileText,
-  PenTool,
-  FileCheck,
-  BarChart3,
-  Target,
-  PhoneCall,
-  Shield,
-  ShieldAlert,
-  ScrollText,
   Sun,
   Moon,
   Menu,
@@ -51,7 +37,7 @@ import {
   Plus,
   KeyRound,
   Lock,
-  Search,
+  House,
   UserRound,
 } from "lucide-react";
 import { BrandMark, BrandName } from "./brand-mark";
@@ -74,38 +60,38 @@ const menuItems: {
   {
     id: "dashboard",
     title: "لوحة النظام",
-    icon: LayoutDashboard,
+    icon: SECTION_ICONS["dashboard"],
   },
   {
     id: "courses",
     title: "الدورات",
-    icon: BookOpen,
+    icon: SECTION_ICONS["courses"],
   },
-  { id: "chapters", title: "الفصول", icon: BookMarked },
+  { id: "chapters", title: "الفصول", icon: SECTION_ICONS["chapters"] },
   {
     id: "student-register",
     title: "تسجيل الطلاب",
-    icon: UserPlus,
+    icon: SECTION_ICONS["student-register"],
   },
   {
     id: "student-registry",
     title: "الطلاب",
-    icon: ClipboardList,
+    icon: SECTION_ICONS["student-registry"],
   },
   {
     id: "student-bulk-import",
     title: "إضافة جماعية للطلاب",
-    icon: UsersRound,
+    icon: SECTION_ICONS["student-bulk-import"],
   },
-  { id: "dismissed-management", title: "إدارة المفصولين", icon: ShieldAlert },
-  { id: "exam-new", title: "إضافة امتحان", icon: FileText },
-  { id: "grade-entry", title: "تسجيل الدرجات", icon: PenTool },
-  { id: "exam-records", title: "الامتحانات", icon: FileCheck },
-  { id: "grade-records", title: "سجل الدرجات", icon: BarChart3 },
-  { id: "opportunities", title: "الفرص", icon: Target },
-  { id: "follow-up-calls", title: "المكالمات", icon: PhoneCall },
-  { id: "accounts", title: "الحسابات", icon: Shield },
-  { id: "logs", title: "السجلات", icon: ScrollText },
+  { id: "dismissed-management", title: "إدارة المفصولين", icon: SECTION_ICONS["dismissed-management"] },
+  { id: "exam-new", title: "إضافة امتحان", icon: SECTION_ICONS["exam-new"] },
+  { id: "grade-entry", title: "تسجيل الدرجات", icon: SECTION_ICONS["grade-entry"] },
+  { id: "exam-records", title: "الامتحانات", icon: SECTION_ICONS["exam-records"] },
+  { id: "grade-records", title: "سجل الدرجات", icon: SECTION_ICONS["grade-records"] },
+  { id: "opportunities", title: "الفرص", icon: SECTION_ICONS["opportunities"] },
+  { id: "follow-up-calls", title: "المكالمات", icon: SECTION_ICONS["follow-up-calls"] },
+  { id: "accounts", title: "الحسابات", icon: SECTION_ICONS["accounts"] },
+  { id: "logs", title: "السجلات", icon: SECTION_ICONS["logs"] },
 ];
 
 // One flat sidebar. Pages that belong together show as one entry; a bar at
@@ -160,19 +146,6 @@ const sidebarOrder: SectionId[] = [
   "logs",
 ];
 
-const sectionsWithPageSearch = new Set<SectionId>([
-  "courses",
-  "chapters",
-  "student-registry",
-  "dismissed-management",
-  "grade-entry",
-  "exam-records",
-  "grade-records",
-  "opportunities",
-  "follow-up-calls",
-  "accounts",
-  "logs",
-]);
 const sectionIds = new Set<SectionId>(menuItems.map((item) => item.id));
 const dashboardActionQueryKeys = [
   "dashboardAlert",
@@ -515,6 +488,7 @@ function LoginScreen({ theme, toggleTheme, login }: LoginScreenProps) {
           <div className="tp-login-header">
             <div className="min-w-0">
               <h1 className="tp-login-title" dir="ltr">
+                <BrandMark className="tp-login-title__mark" />
                 <BrandName teacherClassName="tp-login-title__teacher" />
               </h1>
               <p className="tp-login-subtitle">تسجيل دخول مدير النظام</p>
@@ -544,14 +518,14 @@ function LoginScreen({ theme, toggleTheme, login }: LoginScreenProps) {
               />
             </div>
             <div className="tp-login-field">
-              <Label htmlFor="login-password">الرمز</Label>
+              <Label htmlFor="login-password">كلمة المرور</Label>
               <Input
                 id="login-password"
                 type="password"
                 autoComplete="current-password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                placeholder="الرمز"
+                placeholder="كلمة المرور"
                 className="tp-login-input"
               />
             </div>
@@ -561,9 +535,9 @@ function LoginScreen({ theme, toggleTheme, login }: LoginScreenProps) {
             </Button>
           </form>
 
-          <div className="tp-login-help">
+          <p className="tp-login-help">
             للحصول على حساب تواصل مع مدير النظام.
-          </div>
+          </p>
         </div>
       </div>
     </div>
@@ -578,6 +552,7 @@ function SidebarAlertBadge({ count, label }: { count: number; label?: string }) 
       className="inline-grid h-6 min-w-6 shrink-0 place-items-center rounded-full bg-danger-vivid px-1.5 text-[11px] font-black leading-none tabular-nums text-white"
       title={label}
       aria-label={label}
+      dir="ltr"
     >
       {count > 99 ? "99+" : count}
     </span>
@@ -587,6 +562,7 @@ function SidebarAlertBadge({ count, label }: { count: number; label?: string }) 
 /** The signed-in user at the top of the page: name, role, connection, sign-out. */
 function UserMenu({
   name,
+  username,
   role,
   connectionStatus,
   connectionLabel,
@@ -594,6 +570,7 @@ function UserMenu({
   onLogout,
 }: {
   name: string;
+  username: string;
   role: string;
   connectionStatus: string;
   connectionLabel: string;
@@ -646,6 +623,16 @@ function UserMenu({
       </button>
       {open ? (
         <div id={menuId} role="menu" className="tp-user-menu__panel">
+          <div className="tp-user-menu__who">
+            <span className="tp-user-menu__who-name">{name}</span>
+            {username || role ? (
+              <span className="tp-user-menu__who-meta">
+                {username ? <bdi dir="ltr">{username}</bdi> : null}
+                {username && role ? " · " : null}
+                {role}
+              </span>
+            ) : null}
+          </div>
           <p className="tp-user-menu__status">
             <span className={cn("tp-connection-dot", `tp-connection-dot--${connectionStatus}`)} aria-hidden="true" />
             {connectionLabel}
@@ -1511,7 +1498,10 @@ export function TeacherProLayout() {
                   </h2>
                 </div>
                 <div className="tp-app-header__crumbs mt-1 hidden items-center gap-1.5 md:flex">
-                  <span className="text-foreground/80">TeacherPro</span>
+                  <span className="inline-flex items-center gap-1 text-foreground/80">
+                    <House className="size-3.5" aria-hidden="true" />
+                    الرئيسية
+                  </span>
                   <ChevronLeft className="size-3.5 opacity-45" aria-hidden="true" />
                   {currentParentMenu ? (
                     <>
@@ -1527,30 +1517,6 @@ export function TeacherProLayout() {
             </div>
 
             <div className="tp-app-header__actions flex min-w-0 flex-1 flex-wrap items-center justify-end gap-1.5 sm:gap-2.5">
-              {/* The page's own search, opened from a wide pill (Ctrl+F). */}
-              {sectionsWithPageSearch.has(currentSection) ? (
-                <button
-                  type="button"
-                  className="tp-app-header__search"
-                  title="الانتقال إلى بحث الصفحة (Ctrl+F)"
-                  aria-label="الانتقال إلى خانة البحث في الصفحة الحالية"
-                  onClick={() => {
-                    window.dispatchEvent(
-                      new KeyboardEvent("keydown", {
-                        key: "f",
-                        code: "KeyF",
-                        ctrlKey: true,
-                        bubbles: true,
-                        cancelable: true,
-                      }),
-                    );
-                  }}
-                >
-                  <span className="tp-app-header__search-text">ابحث في الصفحة …</span>
-                  <kbd className="tp-app-header__search-kbd">Ctrl F</kbd>
-                  <Search className="tp-app-header__search-icon" aria-hidden="true" />
-                </button>
-              ) : null}
               {/* Connection shows only when it needs attention; the dot on the
                   user's picture keeps the everyday state. */}
               <div role="status" aria-live="polite" className="contents">
@@ -1593,6 +1559,7 @@ export function TeacherProLayout() {
                   doesn't show a visible indicator to the user. */}
               <UserMenu
                 name={user?.name || "غير مسجل"}
+                username={user?.username || ""}
                 role={user?.role || ""}
                 connectionStatus={connectionVisualStatus}
                 connectionLabel={connectionVisualLabel}
@@ -1649,7 +1616,7 @@ export function TeacherProLayout() {
                 <CurrentComponent />
               )
             ) : (
-              <EmptyState icon={Lock} title="ماكو صلاحية لفتح هذا القسم." />
+              <EmptyState icon={Lock} title="لا توجد صلاحية لفتح هذا القسم." />
             )}
           </div>
         </div>

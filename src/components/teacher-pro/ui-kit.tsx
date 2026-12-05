@@ -3,11 +3,12 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight, Loader2, RotateCcw, SearchX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { formatAppNumber } from '@/lib/format';
 
 type IconComponent = React.ComponentType<{ className?: string }>;
 
 /**
- * A list that failed to load: says so (it is not «ماكو نتائج») and offers to
+ * A list that failed to load: says so (it is not «لا توجد نتائج») and offers to
  * try again. Shown instead of the empty box, never under it.
  */
 export function ErrorState({ message, onRetry }: { message: React.ReactNode; onRetry?: () => void }) {
@@ -32,11 +33,11 @@ export function ErrorState({ message, onRetry }: { message: React.ReactNode; onR
 }
 
 /**
- * «ماكو بيانات»: the one empty box of every page and window. `compact` is for
+ * «لا توجد بيانات»: the one empty box of every page and window. `compact` is for
  * a part of a card or window (a tab, a student's history), not a whole list.
  */
 export function EmptyState({
-  title = 'ماكو بيانات',
+  title = 'لا توجد بيانات',
   description,
   icon: Icon = SearchX,
   action,
@@ -97,8 +98,8 @@ export function LoadingState({
 }
 
 /**
- * The one page bar of every list: «السابق» / «التالي» with the page count in
- * the middle. Changing page scrolls back to the top of the list (the element
+ * The one page bar of every list: «السابق» / «التالي» with «صفحة X من Y» in
+ * the middle, and « · N بالصفحة» when `shown` (the rows on this page) is given. Changing page scrolls back to the top of the list (the element
  * passed as `scrollTarget`, or the bar's own parent), so the user is never
  * left at the bottom of the new page.
  */
@@ -107,6 +108,7 @@ export function ListPagination({
   totalPages,
   onPageChange,
   summary,
+  shown,
   disabled = false,
   scrollTarget,
   label = 'التنقل بين الصفحات',
@@ -115,6 +117,7 @@ export function ListPagination({
   totalPages: number;
   onPageChange: (page: number) => void;
   summary?: React.ReactNode;
+  shown?: number;
   disabled?: boolean;
   scrollTarget?: React.RefObject<HTMLElement | null>;
   label?: string;
@@ -135,7 +138,12 @@ export function ListPagination({
         السابق
       </Button>
       <span className="tp-list-pagination__summary">
-        {summary ?? <>صفحة <b>{page}</b> من <b>{totalPages}</b></>}
+        {summary ?? (
+          <>
+            صفحة <b>{formatAppNumber(page)}</b> من <b>{formatAppNumber(totalPages)}</b>
+            {shown !== undefined ? <> · <b>{formatAppNumber(shown)}</b> بالصفحة</> : null}
+          </>
+        )}
       </span>
       <Button type="button" variant="outline" size="sm" disabled={disabled || page >= totalPages} onClick={() => go(page + 1)}>
         التالي

@@ -84,12 +84,12 @@ function PickerField({
       <div
         aria-hidden="true"
         className={cn(
-          "border-input flex h-11 w-full max-w-full min-w-0 items-center gap-2 rounded-xl border bg-background/70 py-2 pe-1 ps-3.5 text-start text-sm shadow-xs transition-[color,box-shadow,border-color,background-color] peer-hover:border-ring/60 peer-focus-visible:border-ring peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring/50 peer-aria-invalid:border-destructive peer-aria-invalid:ring-destructive/20 peer-disabled:opacity-50 dark:bg-input/30",
+          "border-input flex h-11 w-full max-w-full min-w-0 items-center gap-2 rounded-xl border bg-background/70 py-2 pe-1 ps-3.5 text-start text-base shadow-xs md:text-sm transition-[color,box-shadow,border-color,background-color] peer-hover:border-ring/60 peer-focus-visible:border-tp-soft peer-focus-visible:ring-2 peer-focus-visible:ring-tp-soft/35 peer-aria-invalid:border-destructive peer-aria-invalid:ring-destructive/20 peer-disabled:opacity-50 dark:bg-input/30",
           className,
           props["aria-invalid"] && "border-destructive ring-destructive/20",
         )}
       >
-        <span className={cn("min-w-0 flex-1 truncate", !shown && "text-muted-foreground")}>
+        <span className={cn("min-w-0 flex-1 truncate", !shown && "text-muted-foreground/65")}>
           {shown || placeholder}
         </span>
         <span

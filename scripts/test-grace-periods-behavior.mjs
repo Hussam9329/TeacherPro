@@ -220,9 +220,9 @@ test("smart list filter: all, ongoing (last day included) and ended", () => {
   assert.deepEqual(
     grace.GRACE_PERIOD_LIST_FILTERS.map((option) => [option.value, option.label]),
     [
-      ["all", "فترات السماح (الكل)"],
-      ["current", "فترات السماح (المستمرة)"],
-      ["past", "فترات السماح (المنتهية)"],
+      ["all", "الكل"],
+      ["current", "المستمرة"],
+      ["past", "المنتهية"],
     ],
   );
   assert.equal(grace.normalizeGracePeriodListFilter("current"), "current");

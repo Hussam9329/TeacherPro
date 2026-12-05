@@ -1079,7 +1079,7 @@ export function recalculateAcademicState(
     const bonusFullDetail = () => bonusCount >= BONUS_LIMIT_PER_CHAPTER
       ? `أخذ الحد الأعلى (${BONUS_LIMIT_PER_CHAPTER}) من فرص المكافأة بهذا الفصل`
       : opportunities >= bonusCap
-        ? `الفرص مكتملة (${opportunities} من ${bonusCap})، ما كو شي يرجع`
+        ? `الفرص مكتملة (${opportunities} من ${bonusCap})، لا يوجد ما يُرجَع`
         : `النقص (${bonusCap - opportunities}) كله خصم أو إعادة تعيين يدوي من الإدارة (${bonusHold})، وهذا ما يرجع بالنجاح`;
     const resetBonusStreak = (exam: AcademicExam) => {
       bonusStreak = 0;
@@ -1493,7 +1493,7 @@ export function recalculateAcademicState(
               ? `فرصة مكافأة مستحقة، تنتظر درجة «${waiting.name}»`
               : bonusStreak === 1 && firstPass
                 ? `نجاح 1 من ${BONUS_PASSES_REQUIRED} («${firstPass.exam.name}»)؛ إذا نجح بالامتحان الجاي ترجع فرصة`
-                : "ما كو نجاح محسوب هسه؛ يحتاج نجاحين متتاليين بعد آخر غياب أو رسوب",
+                : "لا يوجد نجاح محسوب حالياً؛ يحتاج نجاحين متتاليين بعد آخر غياب أو رسوب",
         balance: opportunities,
         cap: bonusCap,
         hold: bonusHold,

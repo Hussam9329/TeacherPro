@@ -15,6 +15,7 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
+import { QrCode } from "lucide-react";
 import { formatAppDate } from "@/lib/format";
 import { type Course, type Exam } from "@/lib/teacher-store";
 import { type ManualGradeCounts } from "@/lib/grade-entry-stats";
@@ -154,7 +155,7 @@ export function GradeEntryFilters({
               </span>
             ) : (
               <span className="tp-exam-bar__fact">
-                درجة الفصل <strong>{selectedExam.dismissalGrade ?? "ماكو"}</strong>
+                درجة الفصل <strong>{selectedExam.dismissalGrade ?? "غير محددة"}</strong>
               </span>
             )}
             <span
@@ -195,7 +196,7 @@ export function GradeEntryFilters({
         {/* The search and the counters sit on top, with the exam, like the
             proposal: type a name, see how many sheets are in. */}
         {selectedExam && (
-            <div className="mt-4 grid w-full gap-3 lg:grid-cols-[minmax(14rem,1fr)_minmax(18rem,1fr)] lg:items-stretch" data-grade-entry-top="true">
+            <div className="mt-4 grid w-full gap-3 lg:grid-cols-[minmax(14rem,1fr)_minmax(18rem,1fr)] lg:items-start" data-grade-entry-top="true">
               <div className="space-y-2 text-right">
                 <Label htmlFor="grade-entry-search">
                   بحث الطالب داخل الإدخال
@@ -215,7 +216,7 @@ export function GradeEntryFilters({
                 />
               </div>
               <div
-                className="grid min-h-[5.5rem] w-full grid-cols-[minmax(0,1fr)_auto] items-stretch gap-3 rounded-xl border border-success-line bg-gradient-to-l from-success-soft to-transparent p-3 text-right shadow-sm sm:p-4"
+                className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-success-line bg-gradient-to-l from-success-soft to-transparent px-3.5 py-2.5 text-right shadow-sm"
                 data-manual-grade-count="true"
                 role="status"
                 aria-live="polite"
@@ -286,9 +287,9 @@ export function GradeEntryFilters({
                     )}
                   </div>
                 </div>
-                <div className="grid min-h-14 min-w-16 shrink-0 place-items-center self-stretch rounded-lg border border-success-line bg-success-soft px-2">
+                <div className="grid min-h-10 min-w-14 shrink-0 place-items-center rounded-lg border border-success-line bg-success-soft px-2">
                   <span
-                    className="text-3xl font-black leading-none tabular-nums text-success"
+                    className="text-xl font-black leading-none tabular-nums text-success"
                     data-manual-grade-count-value="true"
                   >
                     {entrySheetLoading || entrySheetError
@@ -300,69 +301,70 @@ export function GradeEntryFilters({
             </div>
         )}
 
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={handleQuickScan} title="بحث / مسح QR" aria-label="بحث / مسح QR">
-            QR
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={handleMarkAllMissingAsAbsent}
-            disabled={
-              !selectedExam ||
-              missingExamStudentsBeforeProtection.length === 0 ||
-              markingAllMissingAbsent
-            }
-            title={`يسجل ${missingExamStudents.length} غائب${graceAbsentMissingStudents.length ? ` (منهم ${graceAbsentMissingStudents.length} فترة سماح)` : ""}${preRegistrationMissingStudents.length ? `، و${preRegistrationMissingStudents.length} «قبل التسجيل»` : ""}. الدرجات المسجلة ما تتغير.`}
-          >
-            {markingAllMissingAbsent ? (
-              "جارٍ تسجيل الحالات..."
-            ) : missingExamStudentsBeforeProtection.length > 0 ? (
-              <>
-                تسجيل الباقين غائب
-                <span className="tp-count-chip">{missingExamStudentsBeforeProtection.length}</span>
-              </>
-            ) : (
-              "ماكو طلاب باقين"
-            )}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleClearAbsentGrades}
-            disabled={
-              !selectedExam ||
-              absentGradesForSelectedExam.length === 0 ||
-              clearingAbsentGrades
-            }
-            title="يلغي غياب الطلاب النشطين فقط؛ تبقى سجلات المفصولين والمؤرشفين محفوظة"
-            className="hidden border-warning-line text-warning hover:bg-warning-soft sm:inline-flex"
-          >
-            {clearingAbsentGrades
-              ? "جاري الإلغاء..."
-              : `إلغاء حالة غائب (${absentGradesForSelectedExam.length})`}
-          </Button>
-          {/* On a phone the rarely used action folds under «المزيد». */}
-          <span className="sm:hidden">
-            <RowActionsMenu
-              label="إجراءات أخرى للامتحان"
-              triggerText="المزيد"
-              actions={[
-                {
-                  key: "clear-absent",
-                  label: clearingAbsentGrades
-                    ? "جاري الإلغاء..."
-                    : `إلغاء حالة غائب (${absentGradesForSelectedExam.length})`,
-                  disabled:
-                    !selectedExam ||
-                    absentGradesForSelectedExam.length === 0 ||
-                    clearingAbsentGrades,
-                  onSelect: () => void handleClearAbsentGrades(),
-                },
-              ]}
-            />
-          </span>
-        </div>
+        {/* The exam actions only make sense once an exam is chosen. */}
+        {selectedExam && (
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <Button variant="outline" size="sm" onClick={handleQuickScan} title="بحث / مسح QR" aria-label="بحث / مسح QR">
+              <QrCode aria-hidden="true" />
+              مسح
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={handleMarkAllMissingAsAbsent}
+              disabled={
+                missingExamStudentsBeforeProtection.length === 0 ||
+                markingAllMissingAbsent
+              }
+              title={`يسجل ${missingExamStudents.length} غائب${graceAbsentMissingStudents.length ? ` (منهم ${graceAbsentMissingStudents.length} فترة سماح)` : ""}${preRegistrationMissingStudents.length ? `، و${preRegistrationMissingStudents.length} «قبل التسجيل»` : ""}. الدرجات المسجلة ما تتغير.`}
+            >
+              {markingAllMissingAbsent ? (
+                "جارٍ تسجيل الحالات..."
+              ) : missingExamStudentsBeforeProtection.length > 0 ? (
+                <>
+                  تسجيل الباقين غائب
+                  <span className="tp-count-chip">{missingExamStudentsBeforeProtection.length}</span>
+                </>
+              ) : (
+                "لا يوجد طلاب متبقون"
+              )}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleClearAbsentGrades}
+              disabled={
+                absentGradesForSelectedExam.length === 0 ||
+                clearingAbsentGrades
+              }
+              title="يلغي غياب الطلاب النشطين فقط؛ تبقى سجلات المفصولين والمؤرشفين محفوظة"
+              className="hidden border-warning-line text-warning hover:bg-warning-soft sm:inline-flex"
+            >
+              {clearingAbsentGrades
+                ? "جاري الإلغاء..."
+                : `إلغاء حالة غائب (${absentGradesForSelectedExam.length})`}
+            </Button>
+            {/* On a phone the rarely used action folds under «المزيد». */}
+            <span className="sm:hidden">
+              <RowActionsMenu
+                label="إجراءات أخرى للامتحان"
+                triggerText="المزيد"
+                actions={[
+                  {
+                    key: "clear-absent",
+                    label: clearingAbsentGrades
+                      ? "جاري الإلغاء..."
+                      : `إلغاء حالة غائب (${absentGradesForSelectedExam.length})`,
+                    disabled:
+                      absentGradesForSelectedExam.length === 0 ||
+                      clearingAbsentGrades,
+                    onSelect: () => void handleClearAbsentGrades(),
+                  },
+                ]}
+              />
+            </span>
+          </div>
+        )}
 
         {missingChapterCourses.length > 0 && (
           <div className="mt-4 rounded-2xl border border-warning-line border-s-4 border-s-warning-vivid bg-warning-soft p-3 text-sm text-warning">

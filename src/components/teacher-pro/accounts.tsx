@@ -21,7 +21,7 @@ import {
   useTeacherProSyncKey,
 } from '@/hooks/use-teacherpro-sync';
 import { baghdadTodayKey, formatBaghdadDateTime } from '@/lib/baghdad-time';
-import { ChevronDown, Download, FileUp, ScrollText, TriangleAlert, KeyRound, Lock, RefreshCw, ShieldAlert, ShieldCheck, ShieldPlus, Trash2, UserCheck, UserPen, UserPlus, User, UserRoundSearch, UserX } from 'lucide-react';
+import { Activity, ChevronDown, Copy, Download, Eye, EyeOff, FileUp, Info, LogIn, ScrollText, TriangleAlert, KeyRound, Lock, RefreshCw, ShieldAlert, ShieldCheck, ShieldPlus, Trash2, UserCheck, UserPen, UserPlus, User, UserRoundSearch, UserX } from 'lucide-react';
 import { RowActionsMenu, type RowAction } from './row-actions-menu';
 import { FormDialogHero } from './form-dialog';
 import { ListToolbar, type ListChip } from './list-toolbar';
@@ -92,6 +92,54 @@ function generatePasscode(): string {
   return chars.join('');
 }
 
+/**
+ * A new sign-in code: hidden by default, with show/hide, copy and «توليد رمز»
+ * as small buttons inside the field (at its end).
+ */
+function PasscodeInput({ id, value, onChange, placeholder }: {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+}) {
+  const [visible, setVisible] = useState(false);
+  const copy = async () => {
+    if (!value) return;
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success('تم نسخ الرمز');
+    } catch {
+      toast.error('تعذر النسخ تلقائياً؛ أظهر الرمز وانسخه يدوياً.');
+    }
+  };
+  const iconButton = 'inline-grid size-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-4';
+  return (
+    <div className="relative">
+      <Input
+        id={id}
+        name="password"
+        type={visible ? 'text' : 'password'}
+        autoComplete="new-password"
+        className="pe-[7.25rem]"
+        value={value}
+        onChange={e => onChange(e.target.value)}
+        placeholder={placeholder}
+      />
+      <span className="absolute inset-y-0 end-1.5 flex items-center gap-0.5">
+        <button type="button" className={iconButton} onClick={() => setVisible(v => !v)} aria-pressed={visible} aria-label={visible ? 'إخفاء الرمز' : 'إظهار الرمز'} title={visible ? 'إخفاء الرمز' : 'إظهار الرمز'}>
+          {visible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+        </button>
+        <button type="button" className={iconButton} onClick={() => void copy()} disabled={!value} aria-label="نسخ الرمز" title="نسخ الرمز">
+          <Copy aria-hidden="true" />
+        </button>
+        <button type="button" className={iconButton} onClick={() => onChange(generatePasscode())} aria-label="توليد رمز" title="توليد رمز">
+          <RefreshCw aria-hidden="true" />
+        </button>
+      </span>
+    </div>
+  );
+}
+
 /** The same password rule the server applies, said before sending. */
 function passwordProblem(password: string): string {
   const check = validatePasswordPolicy(password);
@@ -156,7 +204,7 @@ function PermissionDetailsList({ permissions, showEmpty = false }: { permissions
               </Badge>
             </div>
             {enabledPermissions.length === 0 ? (
-              <p className="text-xs text-muted-foreground">ماكو صلاحيات مفعّلة ضمن هذا القسم.</p>
+              <p className="text-xs text-muted-foreground">لا توجد صلاحيات مفعّلة ضمن هذا القسم.</p>
             ) : (
               <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                 {enabledPermissions.map(permission => (
@@ -378,7 +426,7 @@ function RolesTab() {
             إضافة دور
           </Button>
         }
-        summary={<><b>{roles.length}</b> دور</>}
+        summary={arabicCount(roles.length, "دور واحد", "دورين", "أدوار", "دور")}
       />
 
       <ul className="tp-rcards" data-columns="2" aria-label="الأدوار">
@@ -392,14 +440,12 @@ function RolesTab() {
             <li key={role.id} className="tp-rcard">
               <div className="tp-rcard__head">
                 <span className="tp-rcard__light" aria-hidden="true"><KeyRound /></span>
-                <h3 className="tp-rcard__name">{role.name}</h3>
+                <h3 className="tp-rcard__name">
+                  {role.name}
+                  {role.isDefault ? <span className="tp-rcard__pill ms-2 align-middle">افتراضي</span> : null}
+                </h3>
                 <span className="tp-rcard__sep" aria-hidden="true" />
                 <span className="tp-rcard__sub">{userCount ? arabicCount(userCount, "مستخدم واحد", "مستخدمين", "مستخدمين", "مستخدم") : 'بدون مستخدمين'}</span>
-                {role.isDefault ? (
-                  <span className="tp-rcard__head-end">
-                    <span className="tp-rcard__pill">افتراضي</span>
-                  </span>
-                ) : null}
               </div>
 
               <div className="tp-rcard__panel">
@@ -524,9 +570,9 @@ const USER_CHIPS: ListChip[] = [
   { key: 'stale', label: `بلا نشاط ${STALE_ACCOUNT_DAYS} يوم`, tone: 'warning', hint: `حسابات فعّالة ما دخلت ولا سوت أي عملية من ${STALE_ACCOUNT_DAYS} يوم` },
 ];
 
-/** «2 ديسمبر 2026 9:40 م», or «ما مسجل» when the log has nothing. */
-function activityTime(value: string | null | undefined): string {
-  return value ? formatBaghdadDateTime(value) : 'ما مسجل';
+/** «2 ديسمبر 2026 9:40 م», or `empty` when the log has nothing. */
+function activityTime(value: string | null | undefined, empty: string): string {
+  return value ? formatBaghdadDateTime(value) : empty;
 }
 
 function UsersTab() {
@@ -782,7 +828,7 @@ function UsersTab() {
           much they can do. «تعديل» stays visible; the rest waits in «⋯». The
           protected admin carries «محمي» instead of buttons that cannot work. */}
       {shownUsers.length === 0 ? (
-        <EmptyState title="ماكو مستخدم بهذا البحث أو الفلتر." />
+        <EmptyState title="لا يوجد مستخدم بهذا البحث أو الفلتر." />
       ) : (
         <ul className="tp-rcards" data-columns="2" aria-label="المستخدمون">
           {shownUsers.map(user => {
@@ -836,11 +882,17 @@ function UsersTab() {
                   </span>
                   {activityByUserId ? (
                     <span
-                      className="tp-rcard__line text-xs text-muted-foreground"
+                      className="tp-rcard__line grid gap-0.5 text-xs text-muted-foreground"
                       data-tone={isStaleAccount(user.active, activityByUserId[user.id]) ? 'warning' : undefined}
                     >
-                      آخر دخول: {activityTime(activityByUserId[user.id]?.lastLoginAt)}
-                      {' · '}آخر عملية: {activityTime(activityByUserId[user.id]?.lastActivityAt)}
+                      <span className="inline-flex items-center gap-1.5">
+                        <LogIn className="size-3.5 shrink-0" aria-hidden="true" />
+                        آخر دخول: {activityTime(activityByUserId[user.id]?.lastLoginAt, 'لم يسجل دخول بعد')}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Activity className="size-3.5 shrink-0" aria-hidden="true" />
+                        آخر عملية: {activityTime(activityByUserId[user.id]?.lastActivityAt, 'لا توجد عمليات بعد')}
+                      </span>
                     </span>
                   ) : null}
                 </div>
@@ -983,11 +1035,8 @@ ${credentialNotice.password}`);
               <Input id="user-edit-name" name="name" autoComplete="name" value={editUserDialog.name} onChange={e => setEditUserDialog(prev => ({ ...prev, name: e.target.value }))} />
             </div>
             <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <Label htmlFor="user-edit-password">رمز المرور الجديد — اختياري</Label>
-                <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setEditUserDialog(prev => ({ ...prev, password: generatePasscode() }))}>توليد رمز</Button>
-              </div>
-              <Input id="user-edit-password" name="password" autoComplete="new-password" value={editUserDialog.password} onChange={e => setEditUserDialog(prev => ({ ...prev, password: e.target.value }))} placeholder="اتركه فارغاً للإبقاء على الرمز الحالي" />
+              <Label htmlFor="user-edit-password">رمز المرور الجديد — اختياري</Label>
+              <PasscodeInput id="user-edit-password" value={editUserDialog.password} onChange={password => setEditUserDialog(prev => ({ ...prev, password }))} placeholder="اتركه فارغاً للإبقاء على الرمز الحالي" />
               <p className="text-xs text-muted-foreground">8 أحرف على الأقل، بيها حرف ورقم.</p>
             </div>
             {(() => {
@@ -1053,11 +1102,8 @@ ${credentialNotice.password}`);
               <Input id="new-name" name="name" autoComplete="name" value={newUser.name} onChange={e => setNewUser(p => ({ ...p, name: e.target.value }))} placeholder="مثال: أحمد محمد" />
             </div>
             <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <Label htmlFor="new-password">رمز المرور</Label>
-                <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setNewUser(p => ({ ...p, password: generatePasscode() }))}>توليد رمز</Button>
-              </div>
-              <Input id="new-password" name="password" autoComplete="new-password" value={newUser.password} onChange={e => setNewUser(p => ({ ...p, password: e.target.value }))} placeholder="أدخل رمزاً أو اضغط توليد رمز" />
+              <Label htmlFor="new-password">رمز المرور</Label>
+              <PasscodeInput id="new-password" value={newUser.password} onChange={password => setNewUser(p => ({ ...p, password }))} placeholder="أدخل رمزاً أو اضغط «توليد رمز»" />
               <p className="text-xs text-muted-foreground">8 أحرف على الأقل، بيها حرف ورقم. انسخه وسلّمه لصاحب الحساب.</p>
             </div>
             <div className="space-y-2">
@@ -1120,6 +1166,8 @@ type SecurityCheck = {
   ok: boolean;
   severity: 'ok' | 'warn' | 'danger' | string;
   message: string;
+  /** The server setting behind the check, for the programmer (tooltip only). */
+  envVar?: string;
 };
 
 type SecurityRiskUser = {
@@ -1271,7 +1319,7 @@ function SecurityTab() {
                   <span className="tp-rcard__pill" data-tone={tone}>{check.ok ? 'سليم' : check.severity === 'danger' ? 'خطر' : 'تنبيه'}</span>
                 </span>
               </div>
-              <p className="tp-rcard__line">{check.message}</p>
+              <p className="tp-rcard__line" title={check.envVar}>{check.message}</p>
             </li>
           );
         })}
@@ -1281,7 +1329,7 @@ function SecurityTab() {
         <section className="tp-rcard content-start" aria-labelledby="security-risky-users">
           <h3 id="security-risky-users" className="tp-rcard__name">المستخدمين أصحاب الصلاحيات الحساسة</h3>
           {overview.riskyUsers.length === 0 ? (
-            <EmptyState compact icon={ShieldCheck} title="ماكو صلاحيات حساسة خارج النطاق المتوقع." />
+            <EmptyState compact icon={ShieldCheck} title="لا توجد صلاحيات حساسة خارج النطاق المتوقع." />
           ) : overview.riskyUsers.map((user) => (
             <div key={user.id} className="tp-rcard__panel">
               <span className="tp-rcard__title">{user.name}</span>
@@ -1300,7 +1348,7 @@ function SecurityTab() {
         <section className="tp-rcard content-start" aria-labelledby="security-risky-roles">
           <h3 id="security-risky-roles" className="tp-rcard__name">الأدوار الحساسة</h3>
           {overview.riskyRoles.length === 0 ? (
-            <EmptyState compact icon={ShieldCheck} title="ماكو أدوار تحتوي صلاحيات حساسة." />
+            <EmptyState compact icon={ShieldCheck} title="لا توجد أدوار تحتوي صلاحيات حساسة." />
           ) : overview.riskyRoles.map((role) => (
             <div key={role.id} className="tp-rcard__panel">
               <span className="tp-rcard__title">{role.name}</span>
@@ -1330,7 +1378,7 @@ function SecurityTab() {
           </span>
         </div>
         {overview.recentLogs.length === 0 ? (
-          <p className="tp-rcard__line">ماكو عمليات حديثة.</p>
+          <p className="tp-rcard__line">لا توجد عمليات حديثة.</p>
         ) : (
           <ol className="tp-logs-list">
             {overview.recentLogs.slice(0, 10).map((log) => (
@@ -1561,7 +1609,7 @@ function BackupTab() {
               <span className="min-w-0 text-xs text-muted-foreground [overflow-wrap:anywhere]">
                 {selectedFile
                   ? <><bdi>{selectedFile.name}</bdi> · {(selectedFile.size / 1024).toFixed(1)} كيلوبايت</>
-                  : 'ما اخترت ملف بعد'}
+                  : 'لم يتم اختيار ملف'}
               </span>
             </div>
           </div>
@@ -1600,14 +1648,21 @@ function BackupTab() {
             </div>
           )}
 
-          <div>
+          <div className="space-y-1.5">
             <Button
               onClick={() => { setConfirmText(''); setConfirmOpen(true); }}
               disabled={restoring || !parsedBackup}
+              aria-describedby={!parsedBackup && !restoring ? 'backup-restore-hint' : undefined}
               variant={restoreMode === 'replace' ? 'destructive' : 'default'}
             >
               {restoring ? 'جارٍ الاستعادة... (قد تاخذ دقائق)' : 'استعادة النسخة…'}
             </Button>
+            {!parsedBackup && !restoring ? (
+              <p id="backup-restore-hint" className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Info className="size-3.5 shrink-0" aria-hidden="true" />
+                يتفعّل الزر بعد اختيار ملف النسخة
+              </p>
+            ) : null}
           </div>
 
           {restoreResult && (
@@ -1725,11 +1780,11 @@ export function AccountsView() {
   return (
     <div className="space-y-6 tp-accounts-page">
       <Tabs value={tab} onValueChange={setTab} dir="rtl">
-        <TabsList ref={tabsListRef} className="w-full max-w-5xl">
-          <TabsTrigger value="users" className="flex-1">المستخدمين</TabsTrigger>
-          <TabsTrigger value="roles" className="flex-1">الأدوار والصلاحيات</TabsTrigger>
-          <TabsTrigger value="security" className="flex-1">الأمان</TabsTrigger>
-          <TabsTrigger value="backup" className="flex-1">النسخ الاحتياطي</TabsTrigger>
+        <TabsList ref={tabsListRef}>
+          <TabsTrigger value="users">المستخدمين</TabsTrigger>
+          <TabsTrigger value="roles">الأدوار والصلاحيات</TabsTrigger>
+          <TabsTrigger value="security">الأمان</TabsTrigger>
+          <TabsTrigger value="backup">النسخ الاحتياطي</TabsTrigger>
         </TabsList>
         <TabsContent value="users" className="mt-4">
           <UsersTab />

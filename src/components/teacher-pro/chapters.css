@@ -78,19 +78,15 @@
   min-inline-size: 0;
 }
 
+/* Card buttons: square icons 2.5rem, the same height as the course cards' buttons. */
 .tp-chapters__actions > button {
-  min-block-size: 2.5rem;
-  max-inline-size: 100%;
-  block-size: auto;
-  padding-block: 0.5rem;
-  white-space: normal;
-  overflow-wrap: anywhere;
   touch-action: manipulation;
 }
 
 .tp-chapters__metrics {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr));
+  /* Three numbers, always on one line. */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.5rem;
   min-inline-size: 0;
   text-align: center;
@@ -144,6 +140,47 @@
   cursor: pointer;
   font-weight: 600;
   touch-action: manipulation;
+}
+
+/* The app's chevron instead of the browser's triangle; it turns when open. */
+.tp-chapters__blockers > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  list-style: none;
+}
+.tp-chapters__blockers > summary::-webkit-details-marker {
+  display: none;
+}
+.tp-chapters__blockers > summary > svg {
+  transition: transform 150ms ease;
+}
+.tp-chapters__blockers[open] > summary > svg {
+  transform: rotate(180deg);
+}
+
+/* The reasons: quiet lines with a lock, not a row of orange badges. */
+.tp-chapters__blocker-list {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted-foreground);
+  font-size: 0.78rem;
+  line-height: 1.7;
+}
+.tp-chapters__blocker-list > li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  min-inline-size: 0;
+}
+.tp-chapters__blocker-list svg {
+  flex: none;
+  inline-size: 0.8rem;
+  block-size: 0.8rem;
+  transform: translateY(0.1rem);
 }
 
 .tp-chapters__blockers[open] > summary,
@@ -202,6 +239,21 @@ details[open] > .tp-chapters__disclosure > svg {
   color: var(--muted-foreground);
 }
 
+/* «قواعد الانتقال»: a section title like the lists above, then what it does. */
+.tp-chapters__maintenance-title {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--foreground);
+  font-size: 0.95rem;
+  font-weight: 900;
+}
+.tp-chapters__maintenance-hint {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
 .tp-chapters__disclosure:focus-visible,
 .tp-chapters__blockers > summary:focus-visible,
 .tp-chapters__maintenance > summary:focus-visible,
@@ -223,9 +275,20 @@ details[open] > .tp-chapters__disclosure > svg {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tp-chapters__row {
+  .tp-chapters__row,
+  .tp-chapters__blockers > summary > svg {
     transition: none;
   }
+}
+
+/* «نشطة للتسجيل»: a step bigger and a firmer green, as on the course cards. */
+.tp-chapters-page .tp-chapters__course-status {
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.tp-chapters__course-status[data-active] {
+  border-color: color-mix(in srgb, var(--status-success-vivid) 45%, var(--status-success-border));
+  color: var(--status-success-fg);
 }
 
 /* Page flow: toolbar, one «بلا فصل نشط» line, then the two lists. */
@@ -238,7 +301,8 @@ details[open] > .tp-chapters__disclosure > svg {
   font-size: 0.95rem;
   font-weight: 900;
 }
-.tp-chapters__list { display: grid; gap: 0.5rem; min-inline-size: 0; }
+/* align-items: start: opening one card's details never stretches its neighbour. */
+.tp-chapters__list { display: grid; align-items: start; gap: 0.5rem; min-inline-size: 0; }
 @media (min-width: 1280px) {
   .tp-chapters__list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
 }
@@ -267,3 +331,12 @@ details[open] > .tp-chapters__disclosure > svg {
   line-height: 1.8;
 }
 .tp-chapters__links-summary b { color: var(--foreground); font-variant-numeric: tabular-nums; }
+
+/* «تصفية»: one field, so a small panel sized to it instead of a full-width box. */
+.tp-chapters-page .tp-list-panel {
+  grid-template-columns: minmax(0, 16rem);
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  padding: 0.6rem 0.75rem;
+  border-style: solid;
+}

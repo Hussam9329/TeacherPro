@@ -153,10 +153,10 @@ export function PledgeListDialog({ courseName, open: controlledOpen, onOpenChang
                   <div><dt>طلاب</dt><dd>{data.totalStudents}</dd></div>
                   <div><dt>تعهدات</dt><dd>{data.totalPledges}</dd></div>
                   <div data-tone="success"><dt>باقيلهم تعهد</dt><dd>{data.withRemaining}</dd></div>
-                  <div data-tone="danger"><dt>نفد الحد</dt><dd>{data.limitReached}</dd></div>
+                  <div data-tone={data.limitReached > 0 ? "danger" : undefined}><dt>نفد الحد</dt><dd>{data.limitReached}</dd></div>
                 </dl>
                 {data.rows.length === 0 ? (
-                  <EmptyState title="ماكو تعهدات مطابقة" description="غيّر الفلترة أو اختار «كل الفصول»." />
+                  <EmptyState title="لا توجد تعهدات مطابقة" description="غيّر الفلترة أو اختار «كل الفصول»." />
                 ) : (
                   <ol className="tp-pledges__list">
                     {data.rows.map((row, index) => {

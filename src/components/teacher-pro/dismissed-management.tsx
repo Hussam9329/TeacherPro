@@ -13,6 +13,7 @@ import {
 import { useTeacherStore, type Student } from "@/lib/teacher-store";
 import { useShallow } from "zustand/react/shallow";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { usePhoneWidth } from "@/hooks/use-phone-width";
 import { useActionLock } from "@/hooks/use-action-lock";
 import { useTeacherProBackgroundSyncDetector, useTeacherProSyncKey } from "@/hooks/use-teacherpro-sync";
 import { baghdadTodayKey, formatBaghdadDateTime } from "@/lib/baghdad-time";
@@ -42,6 +43,7 @@ import {
 } from "./export-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DateInput } from "@/components/ui/date-input";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -62,7 +64,7 @@ import { PledgeListDialog } from "./pledge-list-dialog";
 import { PLEDGE_LIMIT_REACHED_REASON, type StudentPledgeSummary } from "@/lib/pledge-limit";
 import { FormDialogHero } from "./form-dialog";
 import { EmptyState, ErrorState, LoadingState, ListPagination } from "./ui-kit";
-import { toLatinDigits } from "@/lib/format";
+import { formatAppNumber, toLatinDigits } from "@/lib/format";
 import {
   getOpportunityBalance,
   getOpportunityLimit,
@@ -389,6 +391,7 @@ export function DismissedManagementView() {
     useShallow((state) => ({ courses: state.courses, courseName: state.courseName, mergeStudentsCache: state.mergeStudentsCache, currentUser: state.currentUser, /* re-render when these change: */ users: state.users, currentUserId: state.currentUserId, isAuthenticated: state.isAuthenticated })),
   );
   const syncKey = useTeacherProSyncKey(["students", "grades", "opportunities", "dismissed", "follow-up"]);
+  const phoneWidth = usePhoneWidth();
   // A refresh caused by a change elsewhere swaps the data in quietly: no
   // loading line, and a failed one keeps what is already on screen.
   const isBackgroundSync = useTeacherProBackgroundSyncDetector(syncKey);
@@ -979,7 +982,7 @@ export function DismissedManagementView() {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="ابحث بالاسم أو الكود أو التليگرام أو الهاتف أو سبب الفصل"
+              placeholder={phoneWidth ? "ابحث بالاسم أو الكود…" : "ابحث بالاسم أو الكود أو التليگرام أو الهاتف أو سبب الفصل"}
             />
           </div>
         }
@@ -1091,28 +1094,24 @@ export function DismissedManagementView() {
               <>
                 <div className="space-y-1.5">
                   <Label htmlFor="dismissed-from">من تاريخ</Label>
-                  <Input
+                  <DateInput
                     id="dismissed-from"
-                    type="date"
-                    dir="ltr"
                     max={dismissalTodayKey}
                     value={dismissalFilter.from}
-                    onChange={(e) => {
-                      setDismissedFromInput(e.target.value);
+                    onChange={(value) => {
+                      setDismissedFromInput(value);
                       setPage(1);
                     }}
                   />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="dismissed-to">إلى تاريخ</Label>
-                  <Input
+                  <DateInput
                     id="dismissed-to"
-                    type="date"
-                    dir="ltr"
                     max={dismissalTodayKey}
                     value={dismissalFilter.to}
-                    onChange={(e) => {
-                      setDismissedToInput(e.target.value);
+                    onChange={(value) => {
+                      setDismissedToInput(value);
                       setPage(1);
                     }}
                   />
@@ -1139,7 +1138,7 @@ export function DismissedManagementView() {
             </div>
           </>
         }
-        summary={loading ? "جاري التحميل…" : <>المعروض <b>{students.length}</b> من <b>{totalCount}</b></>}
+        summary={loading ? "جاري التحميل…" : <>المعروض <b>{students.length}</b> من <b>{formatAppNumber(totalCount)}</b></>}
       />
 
       {statsError ? (
@@ -1159,7 +1158,7 @@ export function DismissedManagementView() {
           const current = student.status === "مفصول";
           const tone = current ? "danger" : "warning";
           const reason =
-            displayReasonText(student.dismissalReason || student.lastDismissalReason) || "ماكو سبب مسجل";
+            displayReasonText(student.dismissalReason || student.lastDismissalReason) || "لا يوجد سبب مسجل";
           const balance = Math.max(0, Number(student.opportunities ?? 0));
           const base = Math.max(0, Number(student.baseOpportunities ?? 0));
           const missingContacts = [
@@ -1314,16 +1313,11 @@ export function DismissedManagementView() {
                         type="button"
                         size="sm"
                         variant="ghost"
+                        className={student.dismissalNotes ? undefined : "tp-scard__memo-add"}
                         onClick={() => setEditingNoteIds((open) => ({ ...open, [student.id]: true }))}
                       >
-                        {student.dismissalNotes ? (
-                          <>
-                            <Pencil className="size-4" aria-hidden="true" />
-                            تعديل
-                          </>
-                        ) : (
-                          "+ إضافة ملاحظة"
-                        )}
+                        <Pencil className="size-4" aria-hidden="true" />
+                        {student.dismissalNotes ? "تعديل" : "إضافة ملاحظة"}
                       </Button>
                     ) : null}
                   </div>
@@ -1461,7 +1455,7 @@ export function DismissedManagementView() {
       </ul>
 
       {!loading && students.length === 0 && !error ? (
-        <EmptyState icon={Ban} title="ماكو طلاب ضمن سجل الفصل حسب البحث والفلترة الحالية." />
+        <EmptyState icon={Ban} title="لا يوجد طلاب ضمن سجل الفصل حسب البحث والفلترة الحالية." />
       ) : null}
 
       <ListPagination
@@ -1470,7 +1464,7 @@ export function DismissedManagementView() {
         onPageChange={(next) => setPage(Math.min(totalPages, Math.max(1, next)))}
         disabled={loading}
         label="صفحات الطلاب المفصولين"
-        summary={<>صفحة <b>{page}</b> من <b>{totalPages}</b> · {students.length} من {totalCount}</>}
+        shown={students.length}
       />
 
       <AlertDialog

@@ -215,22 +215,25 @@ function GradeStudentCard({
   const dismissed = student.status === "مفصول";
   const latest = summary.latestGrade;
   return (
-    <li className="tp-grade-student" data-dismissed={dismissed || undefined}>
+    <li className="tp-grade-student">
       <div className="tp-grade-student__head">
         <div className="tp-grade-student__identity">
           <h3 id={`grade-student-${student.id}`}>{student.name}</h3>
-          <p className="text-xs text-muted-foreground">
-            <bdi>{student.code}</bdi>
-            {courseName ? ` · ${courseName}` : ""}
+          {/* The status sits beside the code, as on the students page. */}
+          <p className="tp-grade-student__meta text-xs text-muted-foreground">
+            <span>
+              <bdi>{student.code}</bdi>
+              {courseName ? ` · ${courseName}` : ""}
+            </span>
+            <Badge
+              variant={dismissed ? "danger" : student.status === "نشط" ? "success" : "secondary"}
+              className="shrink-0"
+            >
+              {dismissed && <UserX aria-hidden="true" />}
+              {student.status}
+            </Badge>
           </p>
         </div>
-        <Badge
-          variant={dismissed ? "destructive" : student.status === "نشط" ? "success" : "secondary"}
-          className="shrink-0"
-        >
-          {dismissed && <UserX aria-hidden="true" />}
-          {student.status}
-        </Badge>
       </div>
 
       <dl className="tp-grade-student__counts" aria-label={`ملخص درجات ${student.name}`}>
@@ -1283,8 +1286,8 @@ export function GradeRecordsView() {
           <EmptyState
             icon={hasActiveFilters ? SearchX : ClipboardList}
             title={hasActiveFilters
-              ? "ماكو طلاب بدرجات تطابق الفلاتر الحالية."
-              : "ماكو درجات مسجلة بعد."}
+              ? "لا يوجد طلاب بدرجات تطابق الفلاتر الحالية."
+              : "لا توجد درجات مسجلة بعد."}
           />
         )}
         {summaries.length > 0 && (
@@ -1300,7 +1303,7 @@ export function GradeRecordsView() {
           </ul>
         )}
 
-        <ListPagination page={page} totalPages={totalPages} onPageChange={setPage} label="صفحات سجل الدرجات" />
+        <ListPagination page={page} totalPages={totalPages} shown={summaries.length} onPageChange={setPage} label="صفحات سجل الدرجات" />
       </section>
 
       <Dialog
@@ -1354,90 +1357,107 @@ export function GradeRecordsView() {
                   compact
                   icon={ClipboardList}
                   title={studentGradesTab === "numeric"
-                    ? "ماكو درجات رقمية لهذا الطالب."
+                    ? "لا توجد درجات رقمية لهذا الطالب."
                     : studentGradesTab === "absent"
-                      ? "ماكو غياب لهذا الطالب."
-                      : "ماكو درجات لهذا الطالب."}
+                      ? "لا يوجد غياب لهذا الطالب."
+                      : "لا توجد درجات لهذا الطالب."}
                 />
               )}
               {visibleStudentGrades.length > 0 && openStudent && (
-                <ul className="tp-grade-dialog__list" aria-busy={studentGradesLoading}>
-                  {visibleStudentGrades.map((grade) => {
-                    const exam = examById.get(grade.examId);
-                    if (!exam) return null;
-                    const result = gradeRecordResultPresentation(grade, exam);
-                    const availability = getExamEntryAvailability(exam);
-                    const kind =
-                      grade.status === "درجة"
-                        ? "numeric"
-                        : grade.status === "غائب"
-                          ? "absent"
-                          : grade.status === "غش"
-                            ? "cheating"
-                            : "other";
-                    return (
-                      <li key={grade.id} className="tp-grade-dialog__row" data-kind={kind} data-result-tone={result.tone}>
-                        <div className="tp-grade-dialog__main">
-                          <p className="tp-grade-dialog__exam">{exam.name}</p>
-                          <p className="tp-modal__muted">
-                            {exam.type ? `${exam.type} · ` : ""}{formatAppDate(exam.date)}
-                          </p>
-                        </div>
-                        <div className="tp-grade-dialog__result">
-                          <p className="tp-grade-dialog__field-label">النتيجة</p>
-                          <div className="tp-grade-dialog__result-value">
-                            <span
-                              className="tp-grade-dialog__score"
-                              data-kind={kind}
-                              data-tone={result.tone}
-                              dir={result.numeric ? "ltr" : undefined}
-                            >
-                              {result.scoreText}
-                            </span>
-                            {result.label && <span className="tp-grade-dialog__outcome">{result.label}</span>}
-                          </div>
-                        </div>
-                        <div className="tp-grade-dialog__impact" data-tone={grade.recordedOpportunityImpact?.tone}>
-                          <p className="tp-grade-dialog__field-label">الأثر على الفرص</p>
-                          <p className="tp-grade-dialog__impact-text">{grade.recordedOpportunityImpact?.text || "تعذر تحديد الأثر المسجّل حالياً"}</p>
-                        </div>
-                        {(bannerVisibleInCard(grade.notes) || !availability.available) && (
-                          <div className="tp-grade-dialog__notes">
-                            {bannerVisibleInCard(grade.notes) ? <GradeNoteBanner notes={grade.notes} /> : null}
-                            {!availability.available && (
-                              <p className="rounded-xl border border-warning-line border-s-4 border-s-warning-vivid bg-warning-soft px-3 py-2 text-xs font-medium leading-5 text-warning">
-                                غير محتسبة حالياً: {availability.reason}
-                              </p>
-                            )}
-                          </div>
-                        )}
-                        <div className="tp-grade-dialog__actions">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => openEditGradeDialog(grade.id)}
-                            disabled={!canRunGradeRecordActions}
-                          >
-                            تعديل
-                          </Button>
-                          <RowActionsMenu
-                            label={`إجراءات ${exam.name}`}
-                            actions={[
-                              {
-                                key: "delete",
-                                label: "حذف الدرجة…",
-                                icon: <Trash2 aria-hidden="true" />,
-                                danger: true,
-                                disabled: !canRunGradeRecordActions,
-                                onSelect: () => openDeleteGradeDialog(grade.id, grade.recordedOpportunityImpact?.text || ""),
-                              },
-                            ]}
-                          />
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
+                <div
+                  className="table-wrap tp-grade-dialog__table"
+                  tabIndex={0}
+                  aria-label={`درجات ${openStudent.name}؛ يمكن تمريره أفقياً عند الحاجة`}
+                  aria-busy={studentGradesLoading}
+                >
+                  <table className="text-sm">
+                    <thead>
+                      <tr>
+                        <th scope="col">الامتحان</th>
+                        <th scope="col">التاريخ</th>
+                        <th scope="col">الدرجة</th>
+                        <th scope="col">الأثر على الفرص</th>
+                        <th scope="col">إجراء</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visibleStudentGrades.map((grade) => {
+                        const exam = examById.get(grade.examId);
+                        if (!exam) return null;
+                        const result = gradeRecordResultPresentation(grade, exam);
+                        const availability = getExamEntryAvailability(exam);
+                        const kind =
+                          grade.status === "درجة"
+                            ? "numeric"
+                            : grade.status === "غائب"
+                              ? "absent"
+                              : grade.status === "غش"
+                                ? "cheating"
+                                : "other";
+                        return (
+                          <tr key={grade.id}>
+                            <td className="tp-grade-dialog__main">
+                              <p className="tp-grade-dialog__exam">{exam.name}</p>
+                              {exam.type ? <p className="tp-modal__muted">{exam.type}</p> : null}
+                              {(bannerVisibleInCard(grade.notes) || !availability.available) && (
+                                <div className="tp-grade-dialog__notes">
+                                  {bannerVisibleInCard(grade.notes) ? <GradeNoteBanner notes={grade.notes} /> : null}
+                                  {!availability.available && (
+                                    <p className="rounded-xl border border-warning-line border-s-4 border-s-warning-vivid bg-warning-soft px-3 py-2 text-xs font-medium leading-5 text-warning">
+                                      غير محتسبة حالياً: {availability.reason}
+                                    </p>
+                                  )}
+                                </div>
+                              )}
+                            </td>
+                            <td className="whitespace-nowrap tabular-nums">{formatAppDate(exam.date)}</td>
+                            <td>
+                              <div className="tp-grade-dialog__result-value">
+                                <span
+                                  className="tp-grade-dialog__score"
+                                  data-kind={kind}
+                                  data-tone={result.tone}
+                                  dir={result.numeric ? "ltr" : undefined}
+                                >
+                                  {result.scoreText}
+                                </span>
+                                {result.label && <span className="tp-grade-dialog__outcome">{result.label}</span>}
+                              </div>
+                            </td>
+                            <td className="tp-grade-dialog__impact" data-tone={grade.recordedOpportunityImpact?.tone}>
+                              <p className="tp-grade-dialog__impact-text">{grade.recordedOpportunityImpact?.text || "تعذر تحديد الأثر المسجّل حالياً"}</p>
+                            </td>
+                            <td>
+                              <div className="tp-grade-dialog__actions">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => openEditGradeDialog(grade.id)}
+                                  disabled={!canRunGradeRecordActions}
+                                >
+                                  تعديل
+                                </Button>
+                                <RowActionsMenu
+                                  label={`إجراءات ${exam.name}`}
+                                  actions={[
+                                    {
+                                      key: "delete",
+                                      label: "حذف الدرجة…",
+                                      icon: <Trash2 aria-hidden="true" />,
+                                      danger: true,
+                                      disabled: !canRunGradeRecordActions,
+                                      onSelect: () => openDeleteGradeDialog(grade.id, grade.recordedOpportunityImpact?.text || ""),
+                                    },
+                                  ]}
+                                />
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </section>
           </div>

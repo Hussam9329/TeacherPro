@@ -52,7 +52,7 @@ const { StudentCodeButtons } = compile("src/components/teacher-pro/student-code-
   const mocks = {
     react: React,
     "react/jsx-runtime": require("react/jsx-runtime"),
-    "lucide-react": { Radiation: () => null, LockKeyholeOpen: () => null },
+    "lucide-react": { LockKeyhole: () => null, LockKeyholeOpen: () => null },
     "@/lib/code-closures-client": { codeClosuresApi: { markContact: async (...args) => calls.push(["close", ...args]), reopenCode: async (...args) => calls.push(["open", ...args]) } },
     "@/lib/code-closure-contact": contact,
     "@/lib/code-closure-open": { openMzCodePage: (...args) => calls.push(["page", args[1]]) },

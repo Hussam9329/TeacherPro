@@ -1,6 +1,6 @@
 /* ============================================================================
    tp-modal — one look for TeacherPro's management windows:
-   «إدارة ملاحظات المكالمات» · «اغلاق الكودات» · «إدارة فترة السماح».
+   «إدارة ملاحظات المكالمات» · «إغلاق الكودات» · «إدارة فترة السماح».
 
    Every colour on these windows is one of the system palette values
    (--tp-* in globals.css, the logo's green-black and gold) or a mix of two of
@@ -40,7 +40,8 @@
   gap: 0;
   width: calc(100dvw - 2rem);
   max-width: 62rem;
-  height: min(54rem, calc(100dvh - 2rem));
+  /* As tall as its content, up to the screen: an empty window stays small. */
+  max-height: min(54rem, calc(100dvh - 2rem));
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--tp-border);
@@ -108,20 +109,21 @@
 .tp-modal__subtitle,
 .tp-modal__heading :is([data-slot="dialog-description"], [data-slot="alert-dialog-description"]) { margin: 0; color: color-mix(in srgb, var(--tp-on-hero) 72%, transparent); font-size: 0.8rem; line-height: 1.6; }
 
+/* The one «×» of every window: a quiet square on the dark header. */
 .tp-modal[data-slot="dialog-content"] > [data-slot="dialog-close"],
 .tp-form-dialog > [data-slot="dialog-close"] {
-  top: 1.05rem;
+  top: 1.15rem;
   left: 0.85rem;
   color: var(--tp-on-hero);
-  border: 1px solid color-mix(in srgb, var(--tp-on-hero) 22%, transparent);
-  border-radius: 0.8rem;
+  border: 0;
+  border-radius: 0.65rem;
   background: color-mix(in srgb, var(--tp-on-hero) 8%, transparent);
-  opacity: 1;
+  box-shadow: none;
 }
 .tp-modal[data-slot="dialog-content"] > [data-slot="dialog-close"]:hover,
 .tp-form-dialog > [data-slot="dialog-close"]:hover { background: color-mix(in srgb, var(--tp-on-hero) 18%, transparent); }
 .tp-modal[data-slot="dialog-content"] > [data-slot="dialog-close"]:focus-visible,
-.tp-form-dialog > [data-slot="dialog-close"]:focus-visible { outline: 2px solid var(--tp-on-hero); outline-offset: 3px; }
+.tp-form-dialog > [data-slot="dialog-close"]:focus-visible { outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--tp-on-hero) 45%, transparent); }
 
 /* ── Form windows ───────────────────────────────────────────────────────
    Add/edit windows (add user, export, add chapter, edit exam, add course,
@@ -248,13 +250,13 @@
   backdrop-filter: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.tp-modal [data-slot="input"]::placeholder { color: color-mix(in srgb, var(--tp-text-muted) 75%, transparent); }
+.tp-modal [data-slot="input"]::placeholder { color: color-mix(in srgb, var(--tp-text-muted) 65%, transparent); }
 .tp-modal__input-wrap > [data-slot="input"] { padding-inline-start: 2.6rem; }
 .tp-modal__input-wrap > [data-slot="input"]:has(~ .tp-modal__spinner) { padding-inline-end: 2.6rem; }
 .tp-modal__select-wrap select { appearance: none; padding-inline-start: 2.6rem; padding-inline-end: 2.4rem; text-overflow: ellipsis; }
 .tp-modal__select-wrap[data-plain="true"] select { padding-inline-start: 0.9rem; }
 .tp-modal [data-slot="input"]:focus-visible,
-.tp-modal__select-wrap select:focus-visible { border-color: var(--tp-primary); box-shadow: 0 0 0 3px var(--tp-focus); }
+.tp-modal__select-wrap select:focus-visible { outline: none; border-color: var(--tp-soft); box-shadow: 0 0 0 2px color-mix(in srgb, var(--tp-soft) 35%, transparent); }
 .tp-modal__search-input[data-slot="input"] { height: 3rem; font-size: 1rem; }
 /* Native pickers (date inputs, selects) follow the window's theme. */
 .tp-modal[data-slot="dialog-content"] { color-scheme: light; }
@@ -529,7 +531,7 @@ a.tp-modal__tg:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--tp-foc
 }
 
 @media (max-height: 540px) {
-  .tp-modal[data-slot="dialog-content"] { height: auto; max-height: calc(100dvh - 1rem); }
+  .tp-modal[data-slot="dialog-content"] { max-height: calc(100dvh - 1rem); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -541,7 +543,7 @@ a.tp-modal__tg:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--tp-foc
    ============================================================================ */
 
 /* «إدارة ملاحظات المكالمات» — one card per student, in the same shell as
-   «اغلاق الكودات»: a cream card holding lighter panels — the head (round
+   «إغلاق الكودات»: a cream card holding lighter panels — the head (round
    avatar toned by the latest contact, name over code and course), the
    numbers, the notes newest first (each with «إنجاز»), and the contact row. */
 
@@ -635,7 +637,7 @@ a.tp-modal__tg:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--tp-foc
 
 /* Contact row: the platform buttons (as in «إغلاق الكودات») and the Telegram chat. */
 .tp-notes__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.9rem; padding: 0.7rem 1rem; }
-/* A thin line before each group after the first, as in «اغلاق الكودات». */
+/* A thin line before each group after the first, as in «إغلاق الكودات». */
 .tp-notes__foot > :is(.tp-notes__restore, .tp-modal__tg) { position: relative; }
 .tp-notes__foot > :is(.tp-notes__restore, .tp-modal__tg)::before { content: ""; position: absolute; inset-block: 0.35rem; inset-inline-start: calc(-0.45rem - 1px); width: 1px; background: var(--tp-card-line); pointer-events: none; }
 .tp-notes__foot-label { margin-inline-end: 0.35rem; color: var(--tp-text); font-size: 0.92rem; font-weight: 800; }
@@ -662,7 +664,7 @@ a.tp-modal__tg:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--tp-foc
   .tp-notes__head { padding: 0.85rem 0.9rem; }
 }
 
-/* «اغلاق الكودات» — dismissed student rows */
+/* «إغلاق الكودات» — dismissed student rows */
 
 .tp-closures__row {
   display: grid;

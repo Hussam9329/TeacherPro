@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
     }), "Student");
     return NextResponse.json({ students }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    return routeErrorResponse(error, "تعذر تحميل حالة اغلاق كود الطلاب.");
+    return routeErrorResponse(error, "تعذر تحميل حالة إغلاق كود الطلاب.");
   }
 }
 
@@ -39,6 +39,6 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ student }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof DismissedCheckError) return validationError(error.message, error.status);
-    return routeErrorResponse(error, "تعذر حفظ حالة اغلاق كود الطالب.");
+    return routeErrorResponse(error, "تعذر حفظ حالة إغلاق كود الطالب.");
   }
 }

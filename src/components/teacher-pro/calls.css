@@ -41,7 +41,6 @@
 }
 .tp-calls__picker { display: flex; flex: 1 1 26rem; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem 0.75rem; min-inline-size: 0; }
 .tp-calls__picker > .tp-calls__field { flex: 1 1 12rem; }
-.tp-calls__arrow { flex-shrink: 0; inline-size: 1.1rem; block-size: 1.1rem; margin-block-end: 0.7rem; color: var(--muted-foreground); }
 .tp-calls__export { display: flex; flex: 0 0 auto; }
 .tp-calls__export [data-slot="button"] { min-block-size: 2.5rem; }
 
@@ -124,11 +123,12 @@
 /* The tone comes from the global [data-tone] tokens; «الكل» has none. */
 .tp-calls__chip-dot { inline-size: 0.6rem; block-size: 0.6rem; border-radius: 50%; background: var(--tone, var(--primary)); }
 .tp-calls__chip[aria-pressed="true"] {
-  border-color: var(--tone, var(--primary));
-  background: var(--tone-tint, color-mix(in srgb, var(--primary) 12%, var(--background)));
-  box-shadow: inset 0 0 0 1px var(--tone, var(--primary));
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: none;
 }
-.tp-calls__chip[aria-pressed="true"] > b { background: var(--tone-solid, var(--primary)); color: var(--tone-on, var(--primary-foreground)); }
+.tp-calls__chip[aria-pressed="true"] > b { background: color-mix(in srgb, var(--primary-foreground) 18%, transparent); color: var(--primary-foreground); }
 
 .tp-calls__more > summary { inline-size: fit-content; min-block-size: 2rem; padding-block: 0.3rem; color: var(--muted-foreground); font-size: 0.85rem; font-weight: 700; cursor: pointer; }
 .tp-calls__range { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 0.6rem; margin-block-start: 0.5rem; max-inline-size: 28rem; }
@@ -178,7 +178,7 @@
 }
 .tp-calls__batch p { margin: 0; max-width: 46ch; }
 
-/* The admin's «منو شغال هسه»: one row per open calls window. */
+/* The admin's «الموجودون الآن»: one row per open calls window. */
 .tp-call-live { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 .tp-call-live__row {
   display: flex;
@@ -560,7 +560,6 @@ a.tp-qr-tile:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in s
 }
 
 @container (max-width: 30rem) {
-  .tp-calls__arrow { display: none; }
   .tp-calls__export,
   .tp-calls__export [data-slot="button"] { inline-size: 100%; }
   .tp-calls__status,

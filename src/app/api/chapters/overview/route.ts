@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAnyPermission } from '@/lib/server-auth';
 import { db } from '@/lib/db';
 import { routeErrorResponse } from '@/lib/route-helpers';
+import { arabicCount, studentCount } from '@/lib/format';
 
 type ArchiveEntry = { studentId: string; opportunities: number; date?: string };
 type CourseRecord = { id: string; name: string; active: boolean };
@@ -179,10 +180,10 @@ export async function GET(req: NextRequest) {
       const archiveEntryCount = links.reduce((sum, link) => sum + parseArchiveEntries(link.archive).length, 0);
       const opportunityLogCount = logsByChapter.get(chapter.id) || 0;
       const blockers = [
-        ...(activeLinkCount > 0 ? [`مفعل في ${activeLinkCount} دورة`] : []),
-        ...(links.length > 0 ? [`مرتبط بـ ${links.length} دورة`] : []),
-        ...(opportunityLogCount > 0 ? [`عليه ${opportunityLogCount} سجل فرص`] : []),
-        ...(archiveEntryCount > 0 ? [`يحمل أرشيف فرص لـ ${archiveEntryCount} طالب`] : []),
+        ...(activeLinkCount > 0 ? [`مفعل في ${arabicCount(activeLinkCount, 'دورة واحدة', 'دورتين', 'دورات', 'دورة')}`] : []),
+        ...(links.length > 0 ? [`مرتبط بـ ${arabicCount(links.length, 'دورة واحدة', 'دورتين', 'دورات', 'دورة')}`] : []),
+        ...(opportunityLogCount > 0 ? [`عليه ${arabicCount(opportunityLogCount, 'سجل فرص واحد', 'سجلا فرص', 'سجلات فرص', 'سجل فرص')}`] : []),
+        ...(archiveEntryCount > 0 ? [`يحمل أرشيف فرص لـ ${studentCount(archiveEntryCount)}`] : []),
       ];
       return {
         id: chapter.id,

@@ -1,5 +1,5 @@
 "use client";
-import { useUrlState } from "@/hooks/use-url-state";
+import { useUrlNumberState, useUrlState } from "@/hooks/use-url-state";
 import { useTeacherProSyncKey } from "@/hooks/use-teacherpro-sync";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -50,7 +50,7 @@ import { emitTeacherProDataChanged } from "@/lib/teacherpro-sync";
 import { LEGACY_GRACE_PLACEHOLDER_STATUS } from "@/lib/academic-types";
 import { visibleGradeNote } from "@/lib/grade-note-banners";
 import { ListToolbar } from "./list-toolbar";
-import { EmptyState } from "./ui-kit";
+import { EmptyState, ListPagination } from "./ui-kit";
 import { RowActionsMenu } from "./row-actions-menu";
 import { ExportDialog, type ExportColumn } from "./export-dialog";
 import {
@@ -383,10 +383,15 @@ const ExamRecordCard = React.memo(function ExamRecordCard(props: ExamRecordVisua
         <span className="tp-rcard__pill" data-tone={entryAvailable ? "success" : "danger"}>
           متاح للإدخال: {entryAnswer}
         </span>
-        <span className="tp-rcard__pill">سجلات: {totalStat}</span>
-        <span className="tp-rcard__pill" title={PASS_RATE_HINT}>النجاح: <bdi dir="ltr">{passRateText}</bdi></span>
-        <span className="tp-rcard__pill" title={AVERAGE_HINT}>المعدل: {averageText}</span>
       </div>
+      {/* The numbers read as one small line, so the pills never wrap to a third row. */}
+      <p className="m-0 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold leading-6 text-muted-foreground tabular-nums">
+        <span>سجلات: {totalStat}</span>
+        <span aria-hidden="true">·</span>
+        <span title={PASS_RATE_HINT}>النجاح: <bdi dir="ltr">{passRateText}</bdi></span>
+        <span aria-hidden="true">·</span>
+        <span title={AVERAGE_HINT}>المعدل: {averageText}</span>
+      </p>
       <div className="tp-rcard__foot">
         <button
           type="button"
@@ -517,6 +522,8 @@ const ExamRecordTableRow = React.memo(function ExamRecordTableRow(props: ExamRec
 
 /** Exams per «سجل الامتحانات» numbers request. */
 const EXAM_STATS_BATCH_SIZE = 24;
+/** Exams per page in «سجل الامتحانات». */
+const EXAM_PAGE_SIZE = 12;
 const EXAM_STATS_COALESCE_MS = 120;
 
 /** The nearest scrolling ancestor, or null for the window. */
@@ -557,6 +564,7 @@ export function ExamRecordsView() {
   const [filterType, setFilterType] = useUrlState("type");
   const [filterCourseId, setFilterCourseId] = useUrlState("course");
   const [filterStatus, setFilterStatus] = useUrlState("status") as unknown as [ExamStatusLabel | "", React.Dispatch<React.SetStateAction<ExamStatusLabel | "">>];
+  const [page, setPage] = useUrlNumberState("page");
   const [viewMode, setViewMode] = useState<ViewMode>("cards");
   // A new object after each change of the cache, so the views re-read it.
   const [examStatsView, setExamStatsView] = useState(() => ({
@@ -643,6 +651,17 @@ export function ExamRecordsView() {
     clockTick,
   ]);
 
+  const totalPages = Math.max(1, Math.ceil(filteredExams.length / EXAM_PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pagedExams = useMemo(
+    () =>
+      filteredExams.slice(
+        (currentPage - 1) * EXAM_PAGE_SIZE,
+        currentPage * EXAM_PAGE_SIZE,
+      ),
+    [filteredExams, currentPage],
+  );
+
   const statusChipCounts = useMemo(() => {
     const counts = { all: 0, active: 0, scheduled: 0, disabled: 0 };
     for (const exam of exams) {
@@ -671,8 +690,8 @@ export function ExamRecordsView() {
   }, [exams, debouncedSearch, filterType, filterCourseId, courseName, clockTick]);
 
   const filteredExamIdsKey = useMemo(
-    () => filteredExams.map((exam) => exam.id).join(","),
-    [filteredExams],
+    () => pagedExams.map((exam) => exam.id).join(","),
+    [pagedExams],
   );
 
   // «سجل الامتحانات» numbers: only exams on screen (or in an open dialog) are
@@ -1120,8 +1139,8 @@ export function ExamRecordsView() {
   const disableExam = disableExamId ? examById.get(String(disableExamId)) || null : null;
 
   const renderCards = () => (
-    <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-      {filteredExams.map((exam) => {
+    <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
+      {pagedExams.map((exam) => {
         const entryAvailability = getEntryAvailability(exam);
         return (
           <ExamRecordCard
@@ -1150,7 +1169,7 @@ export function ExamRecordsView() {
         );
       })}
       {filteredExams.length === 0 && (
-        <EmptyState className="xl:col-span-2" title="ماكو امتحانات مطابقة للفلاتر." />
+        <EmptyState className="xl:col-span-2" title="لا توجد امتحانات مطابقة للفلاتر." />
       )}
     </div>
   );
@@ -1172,7 +1191,7 @@ export function ExamRecordsView() {
           </tr>
         </thead>
         <tbody>
-          {filteredExams.map((exam) => {
+          {pagedExams.map((exam) => {
             const entryAvailability = getEntryAvailability(exam);
             return (
               <ExamRecordTableRow
@@ -1203,7 +1222,7 @@ export function ExamRecordsView() {
           {filteredExams.length === 0 && (
             <tr>
               <td colSpan={9} className="p-8 text-center text-muted-foreground">
-                ماكو امتحانات مطابقة للفلاتر.
+                لا توجد امتحانات مطابقة للفلاتر.
               </td>
             </tr>
           )}
@@ -1224,7 +1243,10 @@ export function ExamRecordsView() {
             autoComplete="off"
             aria-label="بحث في الامتحانات"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
             placeholder="اسم الامتحان أو التاريخ أو الدورة"
           />
         }
@@ -1238,19 +1260,23 @@ export function ExamRecordsView() {
         ]}
         chipsLabel="حالة الامتحان"
         activeChip={filterStatus}
-        onChipChange={(value) => setFilterStatus(value as ExamStatusLabel | "")}
+        onChipChange={(value) => {
+          setFilterStatus(value as ExamStatusLabel | "");
+          setPage(1);
+        }}
         activeFilterCount={Number(Boolean(filterCourseId)) + Number(Boolean(filterType))}
         activeFilters={[
           ...(filterCourseId
-            ? [{ key: "course", label: `الدورة: ${courses.find((course) => course.id === filterCourseId)?.name || "—"}`, onClear: () => setFilterCourseId("") }]
+            ? [{ key: "course", label: `الدورة: ${courses.find((course) => course.id === filterCourseId)?.name || "—"}`, onClear: () => { setFilterCourseId(""); setPage(1); } }]
             : []),
           ...(filterType
-            ? [{ key: "type", label: `النوع: ${filterType}`, onClear: () => setFilterType("") }]
+            ? [{ key: "type", label: `النوع: ${filterType}`, onClear: () => { setFilterType(""); setPage(1); } }]
             : []),
         ]}
         onClearFilters={() => {
           setFilterCourseId("");
           setFilterType("");
+          setPage(1);
         }}
         filters={
           <>
@@ -1260,7 +1286,10 @@ export function ExamRecordsView() {
               </Label>
               <Select
                 value={filterCourseId || "all"}
-                onValueChange={(v) => setFilterCourseId(v === "all" ? "" : v)}
+                onValueChange={(v) => {
+                  setFilterCourseId(v === "all" ? "" : v);
+                  setPage(1);
+                }}
               >
                 <SelectTrigger id="exam-records-course">
                   <SelectValue placeholder="كل الدورات" />
@@ -1281,7 +1310,10 @@ export function ExamRecordsView() {
               </Label>
               <Select
                 value={filterType || "all"}
-                onValueChange={(v) => setFilterType(v === "all" ? "" : v)}
+                onValueChange={(v) => {
+                  setFilterType(v === "all" ? "" : v);
+                  setPage(1);
+                }}
               >
                 <SelectTrigger id="exam-records-type">
                   <SelectValue placeholder="كل الأنواع" />
@@ -1323,6 +1355,15 @@ export function ExamRecordsView() {
       <div ref={examListRef}>
         {viewMode === "cards" ? renderCards() : renderTable()}
       </div>
+
+      <ListPagination
+        page={currentPage}
+        totalPages={totalPages}
+        onPageChange={(next) => setPage(Math.min(totalPages, Math.max(1, next)))}
+        shown={EXAM_PAGE_SIZE}
+        scrollTarget={examListRef}
+        label="صفحات سجل الامتحانات"
+      />
 
       {editingExam ? (
         <ExamEditDialog

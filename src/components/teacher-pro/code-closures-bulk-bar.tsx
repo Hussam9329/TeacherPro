@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, Radiation, Send, UserMinus, X } from "lucide-react";
+import { Loader2, LockKeyhole, Send, UserMinus, X } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,7 +27,7 @@ function namesOf(students: CodeClosureStudent[]): string {
 }
 
 /**
- * The bulk actions of «اغلاق الكودات» for the selected cards:
+ * The bulk actions of «إغلاق الكودات» for the selected cards:
  *  - «إغلاق بالمنصة»: a browser opens one tab per click, so each click opens
  *    the platform for the next selected student whose code is not closed yet;
  *  - «إرسال عبر البوت»: sends the notice to each one not sent yet, in turn;
@@ -124,7 +124,7 @@ export function CodeClosuresBulkBar({
           onClick={(event) => nextPlatform && openPlatform(nextPlatform, event.currentTarget)}
           title={nextPlatform ? `يفتح المنصة لـ${nextPlatform.name} وينسخ رقمه؛ كل ضغطة تفتح الطالب اللي بعده` : "فتحت المنصة لكل المحددين"}
         >
-          <Radiation aria-hidden="true" />
+          <LockKeyhole aria-hidden="true" />
           <span>
             {nextPlatform
               ? platformQueue.length === 1 ? `إغلاق بالمنصة: ${nextPlatform.name}` : `إغلاق بالمنصة: ${nextPlatform.name} (باقي ${platformQueue.length})`

@@ -57,7 +57,23 @@ const DialogContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
     showCloseButton?: boolean
   }
->(({ className, children, showCloseButton = true, dir, ...props }, ref) => {
+>(({ className, children, showCloseButton = true, dir, onOpenAutoFocus, ...props }, ref) => {
+  // Radix selects the whole value of the field it focuses on open; an edit
+  // window should open with the caret after the text instead.
+  const handleOpenAutoFocus = (event: Event) => {
+    onOpenAutoFocus?.(event)
+    if (event.defaultPrevented) return
+    queueMicrotask(() => {
+      const field = document.activeElement
+      if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return
+      const end = field.value.length
+      try {
+        field.setSelectionRange(end, end)
+      } catch {
+        // number/email/date fields have no caret to move.
+      }
+    })
+  }
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
@@ -69,6 +85,7 @@ const DialogContent = React.forwardRef<
         // that intentionally have no DialogDescription. Callers can still pass
         // their own `aria-describedby` to link to a description element.
         aria-describedby={undefined}
+        onOpenAutoFocus={handleOpenAutoFocus}
         // The sticky header/footer stick inside the padding, so a before/after
         // strip covers the padding band that scrolled content would show through.
         className={cn(
@@ -81,7 +98,7 @@ const DialogContent = React.forwardRef<
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
-            className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-2.5 left-2.5 right-auto z-20 inline-flex size-10 items-center justify-center rounded-full opacity-70 transition-opacity hover:bg-accent hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none sm:top-3 sm:left-3 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+            className="text-muted-foreground absolute top-2.5 left-2.5 right-auto z-20 inline-flex size-10 items-center justify-center rounded-[0.65rem] bg-accent/60 transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/35 focus-visible:outline-hidden disabled:pointer-events-none sm:top-3 sm:left-3 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
             <XIcon />
             <span className="sr-only">إغلاق</span>

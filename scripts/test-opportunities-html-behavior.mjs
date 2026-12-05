@@ -663,7 +663,7 @@ check("البحث بلا نتائج يغلق listbox ويعلن النتيجة �
   assert.equal(dom.elements.tpSuggestions.innerHTML, "");
   assert.equal(
     dom.elements.tpSearchHint.textContent,
-    "ماكو طلاب مطابقون لهذا البحث.",
+    "لا يوجد طلاب مطابقون لهذا البحث.",
   );
 });
 

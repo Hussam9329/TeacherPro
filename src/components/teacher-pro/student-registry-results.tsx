@@ -39,7 +39,7 @@ import { unwithdrawnStudentName } from "@/lib/withdrawal-rules";
 import { RowActionsMenu, type RowAction } from "./row-actions-menu";
 import { StudentCodeButtons } from "./student-code-buttons";
 import { StudentContactEdit, type StudentContactField } from "./student-contact-edit";
-import { TelegramUnlinkButton } from "./telegram-unlink-button";
+import { useTelegramUnlinkAction } from "./telegram-unlink-button";
 
 const ARCHIVED_STUDENT_STATUS = "مؤرشف";
 
@@ -422,8 +422,15 @@ function studentMoreActions({
   return actions;
 }
 
+/** «إلغاء ربط التليگرام» joins the risky items of «⋯», ahead of «فصل…» and «أرشفة…». */
+function withTelegramUnlink(actions: RowAction[], unlink: RowAction | null): RowAction[] {
+  if (!unlink) return actions;
+  return [...actions.filter((action) => !action.danger), unlink, ...actions.filter((action) => action.danger)];
+}
+
 function StudentActions(props: StudentActionsProps) {
   const { student, onFile } = props;
+  const telegramUnlink = useTelegramUnlinkAction(student, () => props.onContactSaved?.(student.id, "telegram", ""));
   return (
     <>
       <Button
@@ -435,8 +442,8 @@ function StudentActions(props: StudentActionsProps) {
         <Eye aria-hidden="true" className="size-4" />
         ملف الطالب
       </Button>
-      <RowActionsMenu label={`إجراءات أخرى لـ${student.name}`} actions={studentMoreActions(props)} />
-      <TelegramUnlinkButton student={student} onUnlinked={() => props.onContactSaved?.(student.id, "telegram", "")} />
+      <RowActionsMenu label={`إجراءات أخرى لـ${student.name}`} actions={withTelegramUnlink(studentMoreActions(props), telegramUnlink.action)} />
+      {telegramUnlink.dialog}
     </>
   );
 }
@@ -659,7 +666,8 @@ function StudentRegistryRow({
   ].filter(Boolean);
   const telegramHandle = student.username || (student.telegram && !/^\d+$/.test(student.telegram) ? student.telegram : "");
   const healthBadges = registryHealthBadges(student).filter((badge) => badge.label !== "ناقص بيانات تواصل" && badge.label !== "فرص كاملة");
-  const moreActions = studentMoreActions({ student, ...actionProps });
+  const telegramUnlink = useTelegramUnlinkAction(student, () => actionProps.onContactSaved?.(student.id, "telegram", ""));
+  const moreActions = withTelegramUnlink(studentMoreActions({ student, ...actionProps }), telegramUnlink.action);
   // Both numbers and the Telegram username are fixed right on the card, as the full edit would.
   const quickEdit = actionProps.canEdit && student.status !== ARCHIVED_STUDENT_STATUS;
   const archived = student.status === ARCHIVED_STUDENT_STATUS;
@@ -773,8 +781,7 @@ function StudentRegistryRow({
         </ul>
       ) : null}
 
-      {/* On the card itself: staff unlink a student many times a day. */}
-      <TelegramUnlinkButton student={student} onUnlinked={() => actionProps.onContactSaved?.(student.id, "telegram", "")} />
+      {telegramUnlink.dialog}
 
       {open ? (
         <div className="tp-scard__more" id={moreId}>

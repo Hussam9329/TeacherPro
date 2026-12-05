@@ -95,7 +95,7 @@ function ShortcutAlert({ count, tone, label }: { count: number | null | undefine
   return (
     <>
       <span className="tp-dashboard__alert" data-alert-tone={tone} aria-hidden="true">
-        {count > 99 ? "99+" : count}
+        {count > 99 ? <bdi dir="ltr">99+</bdi> : count}
       </span>
       <span className="sr-only">، {count} {label}</span>
     </>
@@ -186,7 +186,7 @@ function TodayStrip({ items, calls, onOpenCalls }: { items: TodayItem[]; calls: 
     const body = (
       <>
         <span className="tp-today__icon" aria-hidden="true"><item.icon /></span>
-        <span className="tp-today__value">{item.value === null ? "…" : item.value.toLocaleString("en-US")}</span>
+        <span className="tp-today__value" data-zero={item.value === 0 || undefined}>{item.value === null ? "…" : item.value.toLocaleString("en-US")}</span>
         <span className="tp-today__label">{item.label}</span>
       </>
     );
@@ -205,7 +205,7 @@ function TodayStrip({ items, calls, onOpenCalls }: { items: TodayItem[]; calls: 
           <li className="tp-today__calls-cell">
             <button type="button" className="tp-today__item tp-today__calls" data-tone="info" onClick={onOpenCalls} aria-haspopup="dialog" disabled={!onOpenCalls}>
               <span className="tp-today__icon" aria-hidden="true"><PhoneCall /></span>
-              <span className="tp-today__value">{calls.doneToday.toLocaleString("en-US")}</span>
+              <span className="tp-today__value" data-zero={calls.doneToday === 0 || undefined}>{calls.doneToday.toLocaleString("en-US")}</span>
               <span className="tp-today__label">مكالمات اليوم</span>
               <span className="tp-today__progress">
                 <span className="tp-today__bar" aria-hidden="true">
@@ -262,7 +262,7 @@ function AttentionPanel({ items }: { items: AttentionItem[] }) {
                 <span className="tp-attention__label">{label}</span>
                 <span className="tp-attention__hint">{hint}</span>
               </span>
-              <span className="tp-attention__count">{count > 999 ? "999+" : count.toLocaleString("en-US")}</span>
+              <span className="tp-attention__count">{count > 999 ? <bdi dir="ltr">999+</bdi> : count.toLocaleString("en-US")}</span>
             </button>
           </li>
         ))}
@@ -443,7 +443,7 @@ export function DashboardView({
 
   const attentionItems: AttentionItem[] = [
     ...(canViewCodeClosures
-      ? [{ key: "codes", label: "اغلاق الكودات", hint: "كودات بانتظار الإغلاق", count: alerts?.codeClosuresPending ?? 0, icon: LockKeyhole, onOpen: () => setCodeClosuresOpen(true) }]
+      ? [{ key: "codes", label: "إغلاق الكودات", hint: "كودات بانتظار الإغلاق", count: alerts?.codeClosuresPending ?? 0, icon: LockKeyhole, onOpen: () => setCodeClosuresOpen(true) }]
       : []),
     ...(canViewCodeClosures
       ? [{ key: "code-reopens", label: "فتح كودات الراجعين", hint: "رجعوا نشطين وكودهم مغلق", count: alerts?.codeReopens?.length ?? 0, icon: LockKeyholeOpen, onOpen: () => setCodeClosuresOpen(true) }]
@@ -467,7 +467,7 @@ export function DashboardView({
   const todayItems: TodayItem[] = [
     { key: "registrations", label: "تسجيل جديد", value: today?.registrations ?? null, icon: UserPlus, tone: "info" },
     { key: "dismissals", label: "فصلوا", value: today?.dismissals ?? null, icon: UserX, tone: "danger" },
-    { key: "reactivations", label: "رجعوا من الفصل", value: today?.reactivations ?? null, icon: RotateCcw, tone: "success" },
+    { key: "reactivations", label: "رجعوا للدورة", value: today?.reactivations ?? null, icon: RotateCcw, tone: "success" },
     ...(canViewGracePeriods && alerts?.graceStartingToday !== null && alerts?.graceStartingToday !== undefined
       ? [{ key: "grace", label: "سماح يبدأ اليوم", value: alerts.graceStartingToday, icon: CalendarClock, tone: "warning" as const, onOpen: () => setGracePeriodsOpen(true) }]
       : []),
@@ -689,7 +689,7 @@ export function DashboardView({
                         <LockKeyhole />
                       </span>
                       <span className="tp-dashboard__shortcut-label">
-                        اغلاق الكودات
+                        إغلاق الكودات
                         <ShortcutAlert count={alerts?.codeClosuresPending} tone="danger" label="كود بانتظار الإغلاق" />
                       </span>
                     </button>

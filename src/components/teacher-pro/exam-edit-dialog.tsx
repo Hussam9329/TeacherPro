@@ -426,7 +426,7 @@ export function ExamEditDialog({
                       </div>
                     ) : (
                       <p className="tp-exam-new__course-note">
-                        ماكو دورة بيها فصل نشط هسه.
+                        لا توجد دورة فيها فصل نشط حالياً.
                       </p>
                     )}
                     {unavailableCourses.length > 0 && (

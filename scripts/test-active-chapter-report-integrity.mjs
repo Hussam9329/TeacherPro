@@ -500,7 +500,7 @@ must(
 must(
   exportDialog.includes("tpGradesSectionTitle") &&
     exportDialog.includes("درجاتك — ") &&
-    exportDialog.includes("ماكو امتحانات لعرضها في هذه النسخة."),
+    exportDialog.includes("لا توجد امتحانات لعرضها في هذه النسخة."),
   "ملف HTML يحتفظ بعنوان الفصل النشط ويصف فراغ النسخة بعد اختيار الامتحانات بدقة",
 );
 

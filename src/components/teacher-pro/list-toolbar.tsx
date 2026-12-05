@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { arabicCount, formatAppNumber } from "@/lib/format";
 
 export type ListChipTone = "success" | "warning" | "danger" | "info" | "muted";
 
@@ -70,7 +71,7 @@ export function ListChips({
           {chip.tone ? <span className="tp-list-chip__dot" aria-hidden="true" /> : null}
           <span>{chip.label}</span>
           {chip.count !== undefined && chip.count !== null ? (
-            <span className="tp-list-chip__count">{chip.count}</span>
+            <span className="tp-list-chip__count">{formatAppNumber(chip.count)}</span>
           ) : null}
         </button>
       ))}
@@ -133,8 +134,8 @@ export function ListToolbar({
             <SlidersHorizontal aria-hidden="true" />
             تصفية
             {activeFilterCount > 0 ? (
-              <span className="tp-list-filter-btn__count" aria-label={`${activeFilterCount} فلتر مفعّل`}>
-                {activeFilterCount}
+              <span className="tp-list-filter-btn__count" aria-label={arabicCount(activeFilterCount, "فلتر واحد مفعّل", "فلتران مفعّلان", "فلاتر مفعّلة", "فلتر مفعّل")}>
+                {formatAppNumber(activeFilterCount)}
               </span>
             ) : null}
           </Button>
@@ -147,7 +148,7 @@ export function ListToolbar({
       ) : null}
 
       {activeFilters && activeFilters.length > 0 ? (
-        <ul className="tp-list-active" aria-label="الفلاتر الشغالة">
+        <ul className="tp-list-active" aria-label="الفلاتر المفعّلة">
           {activeFilters.map((filter) => (
             <li key={filter.key}>
               <button

@@ -499,8 +499,14 @@
   margin-block-start: 0.25rem;
 }
 
+.tp-exam-new__aside {
+  display: grid;
+  gap: 0.75rem;
+  align-self: start;
+  min-inline-size: 0;
+}
+
 .tp-exam-new__actions {
-  grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -533,6 +539,16 @@
   background: color-mix(in srgb, var(--muted) 35%, var(--card));
   font-size: 0.8125rem;
   line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.tp-exam-new__hint {
+  margin: 0;
+  min-inline-size: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.8;
+  color: var(--muted-foreground);
   overflow-wrap: anywhere;
 }
 
@@ -570,26 +586,15 @@
   }
 }
 
+/* Two columns: the review panel stays in view with the add button while the form scrolls. */
 @container exam-new (min-width: 56.25rem) {
   .tp-exam-new__layout {
     grid-template-columns: minmax(0, 1fr) 17rem;
   }
-}
 
-@container exam-new (min-width: 31.25rem) {
-  .tp-exam-new__actions {
-    flex-direction: row;
-    align-items: center;
-  }
-
-  .tp-exam-new__actions > .tp-exam-new__validation {
-    flex: 1;
-  }
-
-  .tp-exam-new__submit {
-    inline-size: 14rem;
-    margin-inline-start: auto;
-    flex: none;
+  .tp-exam-new__aside {
+    position: sticky;
+    inset-block-start: 1rem;
   }
 }
 

@@ -229,7 +229,7 @@ export function CallsStatsPanel() {
               </div>
             </header>
             {shown.courses.length === 0 ? (
-              <EmptyState compact title="ماكو دورات فعّالة" />
+              <EmptyState compact title="لا توجد دورات فعّالة" />
             ) : (
               <div className="tp-cstats__table" style={{ "--tp-cstats-cols": columns } as CSSProperties}>
                 <div className="tp-cstats__trow" data-head="true" aria-hidden="true">
@@ -244,7 +244,7 @@ export function CallsStatsPanel() {
                     <div key={course.id || "none"} className="tp-cstats__trow">
                       <span className="tp-cstats__cname">
                         {course.name}
-                        <small>{course.examName ? `امتحان: ${course.examName}` : "ما كو امتحان تراكمي بعد"}</small>
+                        <small>{course.examName ? `امتحان: ${course.examName}` : "لا يوجد امتحان تراكمي بعد"}</small>
                       </span>
                       {extra.discounted ? <span className="tp-cstats__num" data-label="المخصومين" data-tone={course.discounted === null ? undefined : "discounted"}>{count(course.discounted)}</span> : null}
                       {extra.full ? <span className="tp-cstats__num" data-label="الدرجات الكاملة" data-tone={course.full === null ? undefined : "full"}>{count(course.full)}</span> : null}

@@ -103,7 +103,7 @@ function assertSingleRequest(test) {
     { ...authoritativeStudent, dismissedCheckEpoch: 0.5 },
     { ...authoritativeStudent, dismissedCheckEpoch: Number.MAX_SAFE_INTEGER + 1 }]) {
     const invalid = harness(async () => successResponse(student));
-    await assert.rejects(invalid.save(...input), /تعذر تأكيد حالة اغلاق الكود/,
+    await assert.rejects(invalid.save(...input), /تعذر تأكيد حالة إغلاق الكود/,
       "malformed 200 responses must never be accepted as confirmed shared state");
     assertSingleRequest(invalid);
     assert.equal(invalid.timers.size, 0);

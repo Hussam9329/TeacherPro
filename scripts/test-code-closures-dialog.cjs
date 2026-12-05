@@ -304,9 +304,9 @@ function filter(view, name) {
 function checkedValues(view) {
   return closeBoxes(view).map((node) => node.props.checked);
 }
-// The «اغلاق الكود» ticks; the cards' selection ticks are for the bulk bar.
+// The «إغلاق الكود» ticks; the cards' selection ticks are for the bulk bar.
 function closeBoxes(view) {
-  return view.nodes('Checkbox').filter((node) => String(node.props['aria-label'] || '').startsWith('اغلاق كود'));
+  return view.nodes('Checkbox').filter((node) => String(node.props['aria-label'] || '').startsWith('إغلاق كود'));
 }
 function setSearch(view, value) {
   view.nodes('Input')[0].props.onChange({ target: { value } });
@@ -604,7 +604,7 @@ function selectCourse(view, value) {
   const dangerButtons = () => view.nodes('button').filter((node) => node.props.className === 'tp-closure-card__danger');
   const links = () => view.nodes('a');
   assert.equal(dangerButtons().length, 2, 'every card has the platform button beside the Telegram handle');
-  assert(dangerButtons().every((node) => node.props.children.type === 'Radiation' && !node.props.children.props.children), 'the platform button is a symbol only, with no visible text');
+  assert(dangerButtons().every((node) => JSON.stringify(node.props.children).includes('إغلاق الكود')), 'the platform button says «إغلاق الكود» in words');
   assert.deepEqual(dangerButtons().map((node) => Boolean(node.props['data-done'])), [false, true], 'a step saved for this dismissal is highlighted on open');
   assert.deepEqual(links().map((node) => Boolean(node.props['data-done'])), [false, true], 'a Telegram mark from an older dismissal does not count');
   const notice = decodeURIComponent(links()[0].props.href.split('&text=')[1]);
@@ -650,7 +650,7 @@ function selectCourse(view, value) {
   view.render();
   assert.equal(view.copies.length, 2, 'nothing is copied without a usable phone');
   assert.equal(view.opened.length, 3, 'the platform still opens');
-  assert(view.errors.some((error) => error.includes('ماكو رقم هاتف صالح')));
+  assert(view.errors.some((error) => error.includes('لا يوجد رقم هاتف صالح')));
 
   // The green twin beside ☢️ asks the tool to open the code again. Only one
   // ☢️ always works; green once the code is closed.

@@ -362,7 +362,7 @@ export function CallNotesManagementDialog({ open, onOpenChange, canManage, canWi
     window.open(mzCodeActionUrl(action, phone, student.name), "_blank", "noopener,noreferrer");
     if (action === "close") setPlatformOpened((current) => new Set(current).add(student.id));
     if (!phone) {
-      toast.error(`ماكو رقم هاتف صالح للطالب ${student.name}؛ ابحث عنه بالاسم في المنصة.`);
+      toast.error(`لا يوجد رقم هاتف صالح للطالب ${student.name}؛ ابحث عنه بالاسم في المنصة.`);
       return;
     }
     void copying.then((copied) => {
@@ -517,8 +517,8 @@ export function CallNotesManagementDialog({ open, onOpenChange, canManage, canWi
                 title={pendingIds.size > 0
                   ? "جاري الحفظ..."
                   : hasFilters
-                    ? "ماكو ملاحظات تطابق البحث والفلاتر"
-                    : view === "archive" ? "الأرشيف فارغ: ما أكو ملاحظات منجزة" : "ماكو ملاحظات معلّقة"}
+                    ? "لا توجد ملاحظات تطابق البحث والفلاتر"
+                    : view === "archive" ? "الأرشيف فارغ: لا توجد ملاحظات منجزة" : "لا توجد ملاحظات معلّقة"}
               />
             ) : (
               <ul className="tp-notes__cards">
